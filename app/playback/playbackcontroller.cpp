@@ -263,15 +263,15 @@ Controller::Controller(const Controls &c, quint32 stream_buffer_size, QByteArray
 
 #ifdef ENABLE_GAPLESS
   void Controller::setEqualizer(const Eq::EqProfile &profile, bool enabled) {
-    player().setEqualizer(profile, enabled);
+    _player.setEqualizer(profile, enabled);
   }
 
   void Controller::setReplayGainResolver(ReplayGainResolver fn) {
-    player().setReplayGainResolver(std::move(fn));
+    _player.setReplayGainResolver(std::move(fn));
   }
 
   void Controller::refreshReplayGain() {
-    player().refreshReplayGain();
+    _player.refreshReplayGain();
   }
 #endif
 
