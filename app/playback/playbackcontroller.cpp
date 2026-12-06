@@ -25,6 +25,7 @@ Controller::Controller(const Controls &c, quint32 stream_buffer_size, QByteArray
     connect(&_player, &MediaPlayer::positionChanged, this, &Controller::on_positionChanged);
     connect(&_player, &MediaPlayer::stateChanged, this, &Controller::on_stateChanged);
     connect(&_player, &MediaPlayer::nextRequested, this, &Controller::nextRequested);
+    connect(&_player, &MediaPlayer::trackFinished, this, &Controller::trackFinished);
     connect(&_player, &MediaPlayer::prevRequested, this, &Controller::prevRequested);
     connect(&_player, &MediaPlayer::aboutToFinish, this, &Controller::aboutToFinish);
     connect(&_player, &MediaPlayer::error, this, [](const QString &message) {

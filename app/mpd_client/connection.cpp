@@ -453,6 +453,18 @@ namespace MpdClient {
     return true;
   }
 
+  bool Connection::setSingle(bool single) {
+    if (!conn) {
+      return false;
+    }
+
+    if (!mpd_run_single(conn, single)) {
+      qWarning() << "mpd_run_single:" << takeError();
+      return false;
+    }
+    return true;
+  }
+
   bool Connection::setRandom(bool rand) {
     if (!conn) {
       return false;

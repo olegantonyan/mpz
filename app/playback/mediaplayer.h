@@ -50,6 +50,7 @@ namespace Playback {
     void streamMetaChanged(const StreamMetaData& meta);
     void prevRequested();
     void nextRequested();
+    void trackFinished();
     void aboutToFinish();
 
   public slots:
@@ -80,6 +81,7 @@ namespace Playback {
     QMediaPlayer player;
     QByteArray output_device_id;
     bool next_after_stop;
+    quint64 track_generation = 0;
     bool next_after_stop_cue;
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
     QMediaDevices media_devices;
@@ -105,7 +107,7 @@ namespace Playback {
 
     quint64 offset_begin = 0;
     quint64 offset_end = 0;
-    bool soft_advance_pending = false; // a soft CUE boundary just queued nextRequested; swallow the file's EOF StoppedState
+    bool soft_advance_pending = false; // the CUE boundary already queued trackFinished, so ignore the file's EOF
     QUrl current_source_url;
     bool synthetic_playing_on_play = false;
     void seek_to_offset_begin();

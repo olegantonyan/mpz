@@ -137,7 +137,31 @@ namespace Playback {
     playTrack(t);
   }
 
+  void Dispatch::on_trackFinished() {
+    if (global_conf.playbackOrder() == Config::Global::RepeatOne) {
+      const quint64 uid = player_state.playingTrack();
+      auto playlist = playlists->playlistByTrackUid(uid);
+      if (playlist != nullptr) {
+        const Track track = playlist->trackBy(uid);
+        if (track.uid() != 0 && !track.isStream()) {
+          playTrack(track);
+          return;
+        }
+      }
+    }
+    on_nextRequested();
+  }
+
+  void Dispatch::on_repeatOneEnabled() {
+    pending_next.clear();
+    emit prepareNext(Track());
+  }
+
   void Dispatch::on_aboutToFinish() {
+    if (global_conf.playbackOrder() == Config::Global::RepeatOne) {
+      return;
+    }
+
     Track candidate = followCursorNext();
     bool ok = candidate.uid() != 0;
     bool should_stop = false;
