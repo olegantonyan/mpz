@@ -26,6 +26,8 @@ namespace Playback {
 
   public slots:
     void on_nextRequested();
+    void on_trackFinished();
+    void on_repeatOneEnabled();
     void on_aboutToFinish();
     void on_prevRequested();
     void on_startRequested();

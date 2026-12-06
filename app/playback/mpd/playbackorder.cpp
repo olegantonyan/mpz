@@ -7,7 +7,9 @@ namespace Playback {
     }
 
     void PlaybackOrder::updateByTrack(const Track &current_track) {
-      updateByTrackUid(current_track.uid());
+      if (current_track.isMpd()) {
+        updateByTrackUid(current_track.uid());
+      }
     }
 
     void PlaybackOrder::updateByTrackUid(quint64 track_uid) {
@@ -19,9 +21,11 @@ namespace Playback {
 
       bool rng = (playlist->random() == Playlist::Playlist::Random) || (global_conf.playbackOrder() == "random");
       bool norepeat = (playlist->random() == Playlist::Playlist::SequentialNoLoop) || (global_conf.playbackOrder() == "sequential (no loop)");
+      const bool repeat_one = global_conf.playbackOrder() == Config::Global::RepeatOne;
 
-      client.setRepeat(!norepeat);
-      client.setRandom(rng);
+      client.setRepeat(repeat_one || !norepeat);
+      client.setSingle(repeat_one);
+      client.setRandom(!repeat_one && rng);
       // qDebug() << "resetAllPriorities";
       client.resetAllPriorities(); // in case of playback follows cursor
     }
@@ -41,6 +45,9 @@ namespace Playback {
     }
 
     void PlaybackOrder::onTrackSelected(const Track &track) {
+      if (global_conf.playbackOrder() == Config::Global::RepeatOne) {
+        return;
+      }
       if (global_conf.playbackFollowCursor() && track.isMpd() && dispatch->state().selectedTrack() != dispatch->state().playingTrack()) {
         auto songs = client.lsQueueSongs();
         for (const auto &it : std::as_const(songs)) {

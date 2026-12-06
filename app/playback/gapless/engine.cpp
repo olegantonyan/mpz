@@ -1299,10 +1299,11 @@ namespace Playback::Gapless {
       return;
     }
     eof_done = true;
-    finishPlayback();
+    const bool played_audio = end > timeline.segmentStartAbs(current_segment);
+    finishPlayback(played_audio);
   }
 
-  void Engine::finishPlayback() {
+  void Engine::finishPlayback(bool reached_track_end) {
     if (advance_on_eof) {
       qCDebug(mpzGapless) << "EOF fallback advance"; // sink stopped: incoming setTrack hard-starts (no adoption)
       eof_advance_timer.start(0);

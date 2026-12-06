@@ -254,6 +254,10 @@ namespace MpdClient {
     );
   }
 
+  void Client::setSingle(bool single) {
+    QMetaObject::invokeMethod(conn, "setSingle", Qt::QueuedConnection, Q_ARG(bool, single));
+  }
+
   void Client::setRandom(bool rand) {
     QMetaObject::invokeMethod(
       conn,

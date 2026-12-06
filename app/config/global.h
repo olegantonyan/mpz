@@ -22,6 +22,7 @@ namespace Config {
     bool playbackFollowCursor() const;
     void savePlaybackFollowCursor(bool arg);
 
+    static constexpr auto RepeatOne = "repeat one";
     QString playbackOrder() const;
     void savePlaybackOrder(const QString &arg);
 

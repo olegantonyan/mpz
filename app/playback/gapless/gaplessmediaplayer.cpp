@@ -8,6 +8,7 @@ namespace Playback::Gapless {
     connect(&engine, &Engine::stateChanged, this, &MediaPlayer::stateChanged);
     connect(&engine, &Engine::error, this, &MediaPlayer::error);
     connect(&engine, &Engine::nextRequested, this, &MediaPlayer::nextRequested);
+    connect(&engine, &Engine::trackFinished, this, &MediaPlayer::trackFinished);
     connect(&engine, &Engine::aboutToFinish, this, &MediaPlayer::aboutToFinish);
     connect(&engine, &Engine::streamBufferfillChanged, this, &MediaPlayer::streamBufferfillChanged);
     connect(&engine, &Engine::streamMetaChanged, this, &MediaPlayer::streamMetaChanged);
