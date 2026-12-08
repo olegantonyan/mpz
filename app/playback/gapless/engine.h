@@ -185,6 +185,7 @@ namespace Playback::Gapless {
     bool stall_fallback_done = false;
     QTimer pump_timer;
     QTimer position_timer;
+    QTimer eof_advance_timer;
     QTimer output_recovery_timer; // repeating; retries the sink while the output is missing
     QElapsedTimer output_parked_since; // how long playback has been parked without a working sink
     QMediaDevices media_devices;

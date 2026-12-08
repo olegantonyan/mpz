@@ -30,6 +30,8 @@ namespace Playback::Gapless {
     connect(&pump_timer, &QTimer::timeout, this, &Engine::onPumpTick);
     position_timer.setInterval(100);
     connect(&position_timer, &QTimer::timeout, this, &Engine::emitPosition);
+    eof_advance_timer.setSingleShot(true);
+    connect(&eof_advance_timer, &QTimer::timeout, this, &Engine::nextRequested);
     output_recovery_timer.setInterval(kOutputRetryMs);
     connect(&output_recovery_timer, &QTimer::timeout, this, &Engine::tryRestoreOutput);
     connect(&media_devices, &QMediaDevices::audioOutputsChanged, this,
@@ -61,6 +63,7 @@ namespace Playback::Gapless {
   }
 
   void Engine::setTrack(const Track &t) {
+    eof_advance_timer.stop();
     const quint64 adopt_uid = boundary_adopt_uid;
     boundary_adopt_uid = 0;
     const int rate = sink_format.sampleRate();
@@ -81,7 +84,7 @@ namespace Playback::Gapless {
       const bool inside = pos.segment >= 0 && pos.track_frame >= begin_f &&
                           (dur_f <= 0 || pos.track_frame < begin_f + dur_f);
       qCDebug(mpzGapless) << "cue same-file uid" << t.uid() << "inside" << inside;
-      if (inside) {
+      if (inside && timeline.segmentTrack(current_segment).uid() != t.uid()) {
         adoptRegion(t, pos);
         synthetic_playing_on_play = true;
         return;
@@ -126,6 +129,7 @@ namespace Playback::Gapless {
   }
 
   void Engine::hardSwitchTo(const Track &t) {
+    eof_advance_timer.stop();
     teardownStream();
     resetPreparedState();
     advance_on_eof = false;
@@ -318,6 +322,7 @@ namespace Playback::Gapless {
   }
 
   void Engine::releaseAudio() {
+    eof_advance_timer.stop();
     cancelOutputRecovery(); // the retry timer must not build a sink after aboutToQuit
     devices_changed_debounce.stop();
     ++sink_generation;
@@ -519,6 +524,7 @@ namespace Playback::Gapless {
   }
 
   void Engine::stop() {
+    eof_advance_timer.stop();
     teardownStream();
     resetPreparedState();
     advance_on_eof = false;
@@ -580,6 +586,7 @@ namespace Playback::Gapless {
     if (target_abs < 0) {
       return;
     }
+    eof_advance_timer.stop();
     const qint64 target_in_file = inFileFrame(target_abs);
     const qint64 first = cache.firstFrame(current_url);
     const qint64 frontier = cache.frontierFrame(current_url);
@@ -1257,7 +1264,9 @@ namespace Playback::Gapless {
   }
 
   void Engine::checkEof() {
-    if (!decoder_finished || eof_done || output_recovery_pending) {
+    // An unprepared CUE region may drain while back-pressure pauses the album decoder.
+    const bool cue_without_successor = timeline.segmentTrack(current_segment).isCue() && prepared_url.isEmpty();
+    if ((!decoder_finished && !cue_without_successor) || eof_done || output_recovery_pending) {
       return;
     }
     if (current_segment + 1 < timeline.segmentCount()) {
@@ -1271,7 +1280,8 @@ namespace Playback::Gapless {
       if (sink->state() != QAudio::IdleState) {
         return;
       }
-      if (audibleAbsFrame() < end) {
+      // Converting the sink's whole microseconds back to frames may lose the final frame.
+      if (audibleAbsFrame() < end - 1) {
         return;
       }
     }
@@ -1295,8 +1305,8 @@ namespace Playback::Gapless {
   void Engine::finishPlayback() {
     if (advance_on_eof) {
       qCDebug(mpzGapless) << "EOF fallback advance"; // sink stopped: incoming setTrack hard-starts (no adoption)
+      eof_advance_timer.start(0);
       emit positionChanged(0);
-      QTimer::singleShot(0, this, [this]() { emit nextRequested(); });
     } else {
       setState(MediaPlayer::StoppedState);
     }
