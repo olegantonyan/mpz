@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Fix gapless track-end handling for drained audio and CUE tracks (@onekyuu)
+
 ### Misc
 
 ## [2.1.9] - 2026-11-04 
