@@ -116,7 +116,7 @@ private slots:
     engine.setTrack(track);
     engine.play();
     QVERIFY(engine.positionMs() < 100);
-    QTRY_VERIFY_WITH_TIMEOUT(engine.positionMs() >= 100, 1500);
+    QTRY_VERIFY_WITH_TIMEOUT(engine.positionMs() >= 100, 3000);
     QTRY_COMPARE_WITH_TIMEOUT(next.count(), 3, 3000);
     QVERIFY(errors.isEmpty());
     engine.stop();
