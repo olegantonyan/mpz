@@ -22,6 +22,9 @@
 #include <QTableView>
 #include <QToolButton>
 #include <QTreeView>
+#ifdef ENABLE_GAPLESS
+  #include <QMediaDevices>
+#endif
 
 namespace {
   QPoint checkboxIndicator(QCheckBox *box) {
@@ -51,6 +54,9 @@ private slots:
   void windowTitleIsElidedForLongTracks();
   void streamBufferDefaultIsPersisted();
   void trayIconStaysOffWhenDisabled();
+#ifdef ENABLE_GAPLESS
+  void repeatOneReplaysAnOddLengthFileAndStillAllowsNext();
+#endif
 
 private:
   GuiTest::ConfigDir config;
@@ -114,6 +120,12 @@ void TestMainWindow::orderComboBoxKeyboardWritesConfig() {
 
   QCOMPARE(combo->currentIndex(), 1);
   QCOMPARE(global->playbackOrder(), QString("random"));
+
+  QTest::keyClick(combo, Qt::Key_End);
+
+  QCOMPARE(combo->currentText(), QString("repeat one"));
+  QCOMPARE(global->playbackOrder(), QString("repeat one"));
+  combo->setCurrentIndex(0);
 }
 
 void TestMainWindow::perPlaylistOrderFollowsTheSelectedPlaylist() {
@@ -240,6 +252,43 @@ void TestMainWindow::trayIconStaysOffWhenDisabled() {
   QVERIFY(!global->trayIconEnabled());
   QVERIFY(window->findChild<TrayIcon *>() == nullptr);
 }
+
+#ifdef ENABLE_GAPLESS
+void TestMainWindow::repeatOneReplaysAnOddLengthFileAndStillAllowsNext() {
+  if (QMediaDevices::defaultAudioOutput().isNull()) {
+    QSKIP("Requires an audio output device");
+  }
+
+  // At 44.1 kHz, 19846 frames do not round-trip through whole microseconds.
+  constexpr quint32 rate = 44100;
+  const QString path = config.path() + "/repeat.wav";
+  QVERIFY(GuiTest::writeSilence(path, 19846));
+
+  auto *combo = window->findChild<QComboBox *>("orderComboBox");
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *player = window->findChild<Playback::Controller *>();
+  const Track first(path, 0, "test", "test", "first", 1, 2000, 450, 1, 0, rate);
+  const Track second(QStringLiteral(AUDIO_FIXTURES_DIR "/silence.flac"), 0,
+                     "test", "test", "second", 2, 2000, 200, 1, 0, rate);
+  QSignalSpy loaded(playlists, &PlaylistsUi::Controller::loaded);
+  playlists->on_createPlaylistFromTracks({first, second}, "repeat-one");
+  QVERIFY(loaded.wait());
+  auto playlist = playlists->currentPlaylist();
+  QVERIFY(playlist);
+
+  combo->setCurrentText("repeat one");
+  player->setVolume(0);
+  QSignalSpy started(player, &Playback::Controller::started);
+  emit playlists->doubleclicked(playlist);
+
+  QTRY_VERIFY_WITH_TIMEOUT(started.count() >= 2, 5000);
+  QCOMPARE(started.at(0).first().value<Track>().uid(), first.uid());
+  QCOMPARE(started.at(1).first().value<Track>().uid(), first.uid());
+  player->controls().next->click();
+  QCOMPARE(player->currentTrack().uid(), second.uid());
+  player->stop();
+}
+#endif
 
 MPZ_GUI_TEST_MAIN(TestMainWindow)
 #include "tst_mainwindow.moc"

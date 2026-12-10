@@ -30,7 +30,11 @@ namespace Playback {
         next_after_stop = false;
         soft_advance_pending = true;
         emit positionChanged(0);
-        QTimer::singleShot(0, this, [this]() { emit nextRequested(); });
+        QTimer::singleShot(0, this, [this, generation = track_generation]() {
+          if (generation == track_generation) {
+            emit trackFinished();
+          }
+        });
       }
     });
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
@@ -42,14 +46,23 @@ namespace Playback {
         case QMediaPlayer::StoppedState:
           if (soft_advance_pending) {
             // Natural EOF right after a soft CUE boundary (last/only track in a file). The boundary already
-            // queued nextRequested, so don't stop and don't re-advance — just consume this one StoppedState.
+            // queued trackFinished, so don't stop and don't re-advance — just consume this one StoppedState.
             soft_advance_pending = false;
             break;
           }
           emit positionChanged(0);
           if (next_after_stop) {
             // Defer one tick so the next setSource/play doesn't re-enter QMediaPlayer while it's still inside its own EOF emission.
-            QTimer::singleShot(0, this, [this]() { emit nextRequested(); });
+            QTimer::singleShot(0, this, [this, generation = track_generation]() {
+              if (generation != track_generation) {
+                return;
+              }
+              if (player.mediaStatus() == QMediaPlayer::EndOfMedia) {
+                emit trackFinished();
+              } else {
+                emit nextRequested();
+              }
+            });
           } else {
             emitStateChanged(MediaPlayer::StoppedState);
           }
@@ -210,10 +223,11 @@ namespace Playback {
   }
 
   void MediaPlayer::stop() {
+    ++track_generation;
     next_after_stop = false;
     synthetic_playing_on_play = false;
     soft_advance_pending = false; // honor an explicit stop even if it lands right after a soft boundary
-    // Sequential-no-loop EOF: lambda emitted nextRequested, Dispatch routed stop back here; player.stop() is a no-op so synthesise the transition.
+    // At EOF player.stop() is a no-op, so synthesise the transition when Dispatch stops playback.
     const bool already_stopped = state() == MediaPlayer::StoppedState;
 #ifdef QT6_STREAM_HACKS
     cancel_stream_wait();
@@ -226,12 +240,14 @@ namespace Playback {
   }
 
   void MediaPlayer::next() {
+    ++track_generation;
     next_after_stop = false;
     soft_advance_pending = false;
     emit nextRequested();
   }
 
   void MediaPlayer::prev() {
+    ++track_generation;
     next_after_stop = false;
     soft_advance_pending = false;
     emit prevRequested();
@@ -252,6 +268,8 @@ namespace Playback {
   }
 
   void MediaPlayer::setTrack(const Track &track) {
+    ++track_generation;
+    soft_advance_pending = false;
     // A source swap is a deliberate action, never a real EOF. Clear the flag before any setSource so the resulting StoppedState
     // doesn't schedule a spurious nextRequested (e.g. double-clicking a playlist would otherwise skip to the 2nd track).
     next_after_stop = false;
@@ -364,6 +382,7 @@ namespace Playback {
   }
 #endif
   void MediaPlayer::clearTrack() {
+    ++track_generation;
     next_after_stop = false;
 #ifdef QT6_STREAM_HACKS
     cancel_stream_wait();

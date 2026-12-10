@@ -40,6 +40,7 @@ namespace MpdClient {
     void setVolume(int volume);
     void setPosition(int pos);
     void setRepeat(bool repeat);
+    void setSingle(bool single);
     void setRandom(bool rand);
     QVector<MpdClient::Output> outputs();
     QVector<MpdClient::Song> lsQueueSongs();

@@ -38,6 +38,7 @@ private slots:
   void randomMode_isEnabledByThePlaylistOverride();
   void aboutToFinish_prearmsTheNextTrack();
   void aboutToFinish_clearsWhenNoLoopEnds();
+  void repeatOne_replaysOnlyOnNaturalEnd();
   void playlistContentChanged_dropsAStalePreparedPick();
   void playlistContentChanged_stopsWhenThePlayingTrackIsGone();
   void followCursor_jumpsToTheSelectionOnce();
@@ -229,6 +230,35 @@ void TestDispatch::aboutToFinish_clearsWhenNoLoopEnds() {
 
   QCOMPARE(prepared.count(), 1);
   QVERIFY(!prepared.first().first().value<Track>().isValid());
+}
+
+void TestDispatch::repeatOne_replaysOnlyOnNaturalEnd() {
+  loadPlaylist({"one", "two", "three"});
+  startWith(0);
+  dispatch->on_aboutToFinish();
+  QSignalSpy prepared(dispatch.get(), &Playback::Dispatch::prepareNext);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+
+  global->savePlaybackOrder("repeat one");
+  dispatch->on_repeatOneEnabled();
+  QCOMPARE(prepared.count(), 1);
+  QCOMPARE(prepared.first().first().value<Track>().uid(), quint64(0));
+
+  dispatch->on_aboutToFinish();
+  QCOMPARE(prepared.count(), 1);
+  dispatch->on_trackFinished();
+  QCOMPARE(played.count(), 1);
+  QCOMPARE(playedTitle(played), QString("one"));
+
+  dispatch->on_nextRequested();
+  QCOMPARE(played.count(), 2);
+  QCOMPARE(playedTitle(played, 1), QString("two"));
+  dispatch->on_started(playlist->tracks().at(1));
+
+  global->savePlaybackOrder("sequential");
+  dispatch->on_trackFinished();
+  QCOMPARE(played.count(), 3);
+  QCOMPARE(playedTitle(played, 2), QString("three"));
 }
 
 void TestDispatch::playlistContentChanged_dropsAStalePreparedPick() {
