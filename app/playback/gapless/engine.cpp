@@ -31,7 +31,13 @@ namespace Playback::Gapless {
     position_timer.setInterval(100);
     connect(&position_timer, &QTimer::timeout, this, &Engine::emitPosition);
     eof_advance_timer.setSingleShot(true);
-    connect(&eof_advance_timer, &QTimer::timeout, this, &Engine::nextRequested);
+    connect(&eof_advance_timer, &QTimer::timeout, this, [this]() {
+      if (pending_track_finished) {
+        emit trackFinished();
+      } else {
+        emit nextRequested();
+      }
+    });
     output_recovery_timer.setInterval(kOutputRetryMs);
     connect(&output_recovery_timer, &QTimer::timeout, this, &Engine::tryRestoreOutput);
     connect(&media_devices, &QMediaDevices::audioOutputsChanged, this,
@@ -1306,6 +1312,7 @@ namespace Playback::Gapless {
   void Engine::finishPlayback(bool reached_track_end) {
     if (advance_on_eof) {
       qCDebug(mpzGapless) << "EOF fallback advance"; // sink stopped: incoming setTrack hard-starts (no adoption)
+      pending_track_finished = reached_track_end;
       eof_advance_timer.start(0);
       emit positionChanged(0);
     } else {

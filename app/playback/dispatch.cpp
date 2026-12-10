@@ -138,7 +138,7 @@ namespace Playback {
   }
 
   void Dispatch::on_trackFinished() {
-    if (global_conf.playbackOrder() == Config::Global::RepeatOne) {
+    if (global_conf.playbackOrder() == "repeat one") {
       const quint64 uid = player_state.playingTrack();
       auto playlist = playlists->playlistByTrackUid(uid);
       if (playlist != nullptr) {
@@ -158,7 +158,7 @@ namespace Playback {
   }
 
   void Dispatch::on_aboutToFinish() {
-    if (global_conf.playbackOrder() == Config::Global::RepeatOne) {
+    if (global_conf.playbackOrder() == "repeat one") {
       return;
     }
 

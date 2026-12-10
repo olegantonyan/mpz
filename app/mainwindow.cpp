@@ -326,7 +326,7 @@ void MainWindow::setupOrderCombobox() {
   combobox_item_position.insert("sequential", 0);
   combobox_item_position.insert("random", 1);
   combobox_item_position.insert("sequential (no loop)", 2);
-  combobox_item_position.insert(Config::Global::RepeatOne, 3);
+  combobox_item_position.insert("repeat one", 3);
 
   ui->orderComboBox->setCurrentIndex(combobox_item_position.value(global_conf.playbackOrder(), 0));
   fitComboBoxPopupToContents(ui->orderComboBox);
@@ -334,11 +334,11 @@ void MainWindow::setupOrderCombobox() {
   connect(ui->orderComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [=](int idx) {
     QString order_name = combobox_item_position.key(idx, "sequential");
 #ifdef ENABLE_MPD_SUPPORT
-    const bool was_repeat_one = global_conf.playbackOrder() == Config::Global::RepeatOne;
+    const bool was_repeat_one = global_conf.playbackOrder() == "repeat one";
 #endif
     global_conf.savePlaybackOrder(order_name);
     global_conf.sync();
-    const bool repeat_one = order_name == Config::Global::RepeatOne;
+    const bool repeat_one = order_name == "repeat one";
     if (repeat_one) {
       dispatch->on_repeatOneEnabled();
     }
