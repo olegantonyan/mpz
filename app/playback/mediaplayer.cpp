@@ -269,6 +269,7 @@ namespace Playback {
 
   void MediaPlayer::setTrack(const Track &track) {
     ++track_generation;
+    soft_advance_pending = false;
     // A source swap is a deliberate action, never a real EOF. Clear the flag before any setSource so the resulting StoppedState
     // doesn't schedule a spurious nextRequested (e.g. double-clicking a playlist would otherwise skip to the 2nd track).
     next_after_stop = false;

@@ -21,7 +21,7 @@ namespace Playback {
 
       bool rng = (playlist->random() == Playlist::Playlist::Random) || (global_conf.playbackOrder() == "random");
       bool norepeat = (playlist->random() == Playlist::Playlist::SequentialNoLoop) || (global_conf.playbackOrder() == "sequential (no loop)");
-      const bool repeat_one = global_conf.playbackOrder() == Config::Global::RepeatOne;
+      const bool repeat_one = global_conf.playbackOrder() == "repeat one";
 
       client.setRepeat(repeat_one || !norepeat);
       client.setSingle(repeat_one);
@@ -45,7 +45,7 @@ namespace Playback {
     }
 
     void PlaybackOrder::onTrackSelected(const Track &track) {
-      if (global_conf.playbackOrder() == Config::Global::RepeatOne) {
+      if (global_conf.playbackOrder() == "repeat one") {
         return;
       }
       if (global_conf.playbackFollowCursor() && track.isMpd() && dispatch->state().selectedTrack() != dispatch->state().playingTrack()) {

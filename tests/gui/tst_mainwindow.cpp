@@ -23,7 +23,6 @@
 #include <QToolButton>
 #include <QTreeView>
 #ifdef ENABLE_GAPLESS
-  #include <QDataStream>
   #include <QMediaDevices>
 #endif
 
@@ -262,25 +261,13 @@ void TestMainWindow::repeatOneReplaysAnOddLengthFileAndStillAllowsNext() {
 
   // At 44.1 kHz, 19846 frames do not round-trip through whole microseconds.
   constexpr quint32 rate = 44100;
-  const QByteArray pcm(19846 * 2, '\0');
-  QFile wav(config.path() + "/repeat.wav");
-  QVERIFY(wav.open(QIODevice::WriteOnly));
-  QDataStream stream(&wav);
-  stream.setByteOrder(QDataStream::LittleEndian);
-  wav.write("RIFF");
-  stream << quint32(36 + pcm.size());
-  wav.write("WAVEfmt ");
-  stream << quint32(16) << quint16(1) << quint16(1) << rate << quint32(rate * 2)
-         << quint16(2) << quint16(16);
-  wav.write("data");
-  stream << quint32(pcm.size());
-  QCOMPARE(wav.write(pcm), qint64(pcm.size()));
-  wav.close();
+  const QString path = config.path() + "/repeat.wav";
+  QVERIFY(GuiTest::writeSilence(path, 19846));
 
   auto *combo = window->findChild<QComboBox *>("orderComboBox");
   auto *playlists = window->findChild<PlaylistsUi::Controller *>();
   auto *player = window->findChild<Playback::Controller *>();
-  const Track first(wav.fileName(), 0, "test", "test", "first", 1, 2000, 450, 1, 0, rate);
+  const Track first(path, 0, "test", "test", "first", 1, 2000, 450, 1, 0, rate);
   const Track second(QStringLiteral(AUDIO_FIXTURES_DIR "/silence.flac"), 0,
                      "test", "test", "second", 2, 2000, 200, 1, 0, rate);
   QSignalSpy loaded(playlists, &PlaylistsUi::Controller::loaded);
