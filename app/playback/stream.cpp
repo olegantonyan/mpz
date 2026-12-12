@@ -8,6 +8,14 @@
 #include <QSslError>
 #include <QMutexLocker>
 
+namespace {
+  bool isSuccessStatus(const QString &status_line) {
+    bool ok = false;
+    const int code = status_line.section(' ', 1, 1).toInt(&ok);
+    return ok && code >= 200 && code < 300;
+  }
+}
+
 namespace Playback {
   Stream::Stream(quint32 threshold_bytes, quint16 threshold_multiplier, QObject *parent) :
     QIODevice(parent),
@@ -119,7 +127,14 @@ namespace Playback {
     QStringList headers;
     // HTTP/1.0: a 1.1 response to an infinite (no Content-Length) stream is framed with Transfer-Encoding:
     // chunked by proxies like Caddy, which the ffmpeg backend can't parse. 1.0 forces a raw byte stream instead.
-    headers.append(QString("GET %1 HTTP/1.0").arg(url().path()));
+    QString target = url().path(QUrl::FullyEncoded);
+    if (target.isEmpty()) {
+      target = "/";
+    }
+    if (url().hasQuery()) {
+      target += "?" + url().query(QUrl::FullyEncoded);
+    }
+    headers.append(QString("GET %1 HTTP/1.0").arg(target));
     headers.append(QString("Host: %1:%2").arg(url().host()).arg(url().port()));
     headers.append(QString("User-Agent: %1 %2").arg(qAppName()).arg(qApp->applicationVersion()));
     if (!url().userName().isEmpty() && !url().password().isEmpty()) {
@@ -296,7 +311,15 @@ namespace Playback {
         int term_idx = header_buf.indexOf(HEADERS_TERMINATOR);
         if (term_idx >= 0) {
           int body_idx = term_idx + HEADERS_TERMINATOR.size();
-          headers = parseHeaders(QString::fromLatin1(header_buf.left(body_idx)).split("\r\n"));
+          const QStringList raw_headers = QString::fromLatin1(header_buf.left(body_idx)).split("\r\n");
+          const QString status_line = raw_headers.value(0);
+          if (!isSuccessStatus(status_line)) {
+            qWarning() << "stream request rejected:" << status_line;
+            emit error(QString("server response: %1").arg(status_line));
+            emit stopping();
+            return;
+          }
+          headers = parseHeaders(raw_headers);
           extract_icy_metaint(headers);
           _chunked = headers.value("transfer-encoding").contains("chunked", Qt::CaseInsensitive);
           QByteArray body = header_buf.mid(body_idx);

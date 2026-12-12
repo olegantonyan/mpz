@@ -5,6 +5,7 @@
 ### Fixed
 
 - Fix gapless track-end handling for drained audio and CUE tracks (@onekyuu)
+- Radio streams did not play if the URL had a query string, for example `?token=...`
 
 ### Misc
 
