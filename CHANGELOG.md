@@ -13,7 +13,7 @@
 
 ### Misc
 
-- Settings: a new Playback tab. The playback options moved there from the General tab
+- Settings: a new Playback tab. The playback options moved there from the General and Advanced tabs
 
 ## [2.1.9] - 2026-11-04 
 

@@ -66,7 +66,7 @@ SettingsDialog::SettingsDialog(Config::Global &global_c, Config::Local &local_c,
   QDialog(parent), global_conf(global_c), local_conf(local_c)
 {
   setWindowTitle(tr("Settings"));
-  resize(560, 480);
+  resize(640, 480);
 
   shortcuts_editor = new ShortcutsEditor(shortcuts);
 
@@ -137,10 +137,18 @@ QWidget *SettingsDialog::buildPlaybackTab() {
   check_inhibit_sleep->setChecked(global_conf.inhibitSleepWhilePlaying());
   pv->addWidget(check_inhibit_sleep);
 
+#ifdef ENABLE_MPD_SUPPORT
+  check_mpd_stop_on_close = new QCheckBox(tr("Stop MPD playback when closing mpz"));
+  check_mpd_stop_on_close->setChecked(global_conf.mpdStopPlayerOnClose());
+  pv->addWidget(check_mpd_stop_on_close);
+#endif
+
 #ifdef ENABLE_GAPLESS
   namespace Crossfade = Playback::Gapless::Crossfade;
+  auto *gb_crossfade = new QGroupBox(tr("Crossfade"));
+  auto *xv = new QVBoxLayout(gb_crossfade);
   auto *xfade_row = new QHBoxLayout;
-  xfade_row->addWidget(new QLabel(tr("Crossfade:")));
+  xfade_row->addWidget(new QLabel(tr("Duration:")));
   spin_crossfade = new QSpinBox;
   spin_crossfade->setRange(0, Crossfade::kMaxSeconds);
   spin_crossfade->setSuffix(" " + tr("s"));
@@ -148,15 +156,15 @@ QWidget *SettingsDialog::buildPlaybackTab() {
   spin_crossfade->setValue(std::clamp(global_conf.crossfadeSeconds(), 0, Crossfade::kMaxSeconds));
   xfade_row->addWidget(spin_crossfade);
   xfade_row->addStretch();
-  pv->addLayout(xfade_row);
+  xv->addLayout(xfade_row);
 
   check_crossfade_skip_album = new QCheckBox(tr("Skip crossfade within albums"));
   check_crossfade_skip_album->setChecked(global_conf.crossfadeSkipAlbum());
-  pv->addWidget(check_crossfade_skip_album);
+  xv->addWidget(check_crossfade_skip_album);
 
   check_mixramp = new QCheckBox(tr("MixRamp (overlap by loudness)"));
   check_mixramp->setChecked(global_conf.mixRamp());
-  pv->addWidget(check_mixramp);
+  xv->addWidget(check_mixramp);
 
   auto *mixramp_row = new QHBoxLayout;
   auto *mixramp_label = new QLabel(tr("MixRamp level:"));
@@ -170,7 +178,8 @@ QWidget *SettingsDialog::buildPlaybackTab() {
                                  "A higher level gives a longer overlap."));
   mixramp_row->addWidget(spin_mixramp_db);
   mixramp_row->addStretch();
-  pv->addLayout(mixramp_row);
+  xv->addLayout(mixramp_row);
+  pv->addWidget(gb_crossfade);
 
   auto sync_crossfade_rows = [this, mixramp_label]() {
     const bool on = spin_crossfade->value() > 0;
@@ -183,6 +192,42 @@ QWidget *SettingsDialog::buildPlaybackTab() {
   connect(spin_crossfade, qOverload<int>(&QSpinBox::valueChanged), this, sync_crossfade_rows);
   connect(check_mixramp, &QCheckBox::toggled, this, sync_crossfade_rows);
   sync_crossfade_rows();
+#endif
+
+  auto *buf_row = new QHBoxLayout;
+  buf_row->addWidget(new QLabel(tr("Stream buffer size:")));
+  spin_buffer_kib = new QSpinBox;
+  spin_buffer_kib->setRange(16, 4096);
+  spin_buffer_kib->setSuffix(" " + tr("KiB"));
+  int bytes = global_conf.streamBufferSize();
+  if (bytes <= 0) bytes = 128 * BUFFER_BYTES_PER_KIB;
+  spin_buffer_kib->setValue(bytes / BUFFER_BYTES_PER_KIB);
+  buf_row->addWidget(spin_buffer_kib);
+  buf_row->addStretch();
+  pv->addLayout(buf_row);
+
+#ifdef ENABLE_GAPLESS
+  auto *gcache_row = new QHBoxLayout;
+  gcache_row->addWidget(new QLabel(tr("Gapless memory buffer:")));
+  spin_gapless_cache_mb = new QSpinBox;
+  spin_gapless_cache_mb->setRange(1, 8192);
+  spin_gapless_cache_mb->setSuffix(" " + tr("MB"));
+  int gcache_mb = global_conf.gaplessCacheSizeMb();
+  spin_gapless_cache_mb->setValue(gcache_mb > 0 ? gcache_mb : 100);
+  gcache_row->addWidget(spin_gapless_cache_mb);
+  auto *gcache_hint = new QLabel(tr("(requires restart)"));
+  gcache_hint->setStyleSheet("color: gray;");
+  gcache_row->addWidget(gcache_hint);
+  gcache_row->addStretch();
+  pv->addLayout(gcache_row);
+
+  auto *gcache_desc = new QLabel(tr(
+    "Decoded audio kept in memory so track transitions are gapless and seeking "
+    "within a track is instant. A larger buffer caches more (or longer) tracks; "
+    "100 MB suits most libraries."));
+  gcache_desc->setWordWrap(true);
+  gcache_desc->setStyleSheet("color: gray;");
+  pv->addWidget(gcache_desc);
 #endif
 
   pv->addStretch();
@@ -559,20 +604,6 @@ QWidget *SettingsDialog::buildAdvancedTab() {
   }
 #endif
 
-  // Stream buffer size
-  auto *buf_row = new QHBoxLayout;
-  buf_row->addWidget(new QLabel(tr("Stream buffer size:")));
-  spin_buffer_kib = new QSpinBox;
-  spin_buffer_kib->setRange(16, 4096);
-  spin_buffer_kib->setSuffix(" " + tr("KiB"));
-  // streamBufferSize() is in bytes; default 131072 = 128 KiB.
-  int bytes = global_conf.streamBufferSize();
-  if (bytes <= 0) bytes = 128 * BUFFER_BYTES_PER_KIB;
-  spin_buffer_kib->setValue(bytes / BUFFER_BYTES_PER_KIB);
-  buf_row->addWidget(spin_buffer_kib);
-  buf_row->addStretch();
-  vbox->addLayout(buf_row);
-
   // Playback log size
   auto *plog_row = new QHBoxLayout;
   plog_row->addWidget(new QLabel(tr("Playback log size:")));
@@ -584,30 +615,6 @@ QWidget *SettingsDialog::buildAdvancedTab() {
   plog_row->addWidget(spin_playback_log_size);
   plog_row->addStretch();
   vbox->addLayout(plog_row);
-
-#ifdef ENABLE_GAPLESS
-  auto *gcache_row = new QHBoxLayout;
-  gcache_row->addWidget(new QLabel(tr("Gapless memory buffer:")));
-  spin_gapless_cache_mb = new QSpinBox;
-  spin_gapless_cache_mb->setRange(1, 8192);
-  spin_gapless_cache_mb->setSuffix(" " + tr("MB"));
-  int gcache_mb = global_conf.gaplessCacheSizeMb();
-  spin_gapless_cache_mb->setValue(gcache_mb > 0 ? gcache_mb : 100);
-  gcache_row->addWidget(spin_gapless_cache_mb);
-  auto *gcache_hint = new QLabel(tr("(requires restart)"));
-  gcache_hint->setStyleSheet("color: gray;");
-  gcache_row->addWidget(gcache_hint);
-  gcache_row->addStretch();
-  vbox->addLayout(gcache_row);
-
-  auto *gcache_desc = new QLabel(tr(
-    "Decoded audio kept in memory so track transitions are gapless and seeking "
-    "within a track is instant. A larger buffer caches more (or longer) tracks; "
-    "100 MB suits most libraries."));
-  gcache_desc->setWordWrap(true);
-  gcache_desc->setStyleSheet("color: gray;");
-  vbox->addWidget(gcache_desc);
-#endif
 
 #ifdef MPRIS_ENABLE
   auto *gb_mpris = new QGroupBox(tr("MPRIS blacklist"));
@@ -636,12 +643,6 @@ QWidget *SettingsDialog::buildAdvancedTab() {
   connect(mp_rem, &QPushButton::clicked, this, [this]() {
     qDeleteAll(list_mpris_blacklist->selectedItems());
   });
-#endif
-
-#ifdef ENABLE_MPD_SUPPORT
-  check_mpd_stop_on_close = new QCheckBox(tr("Stop MPD playback when closing mpz"));
-  check_mpd_stop_on_close->setChecked(global_conf.mpdStopPlayerOnClose());
-  vbox->addWidget(check_mpd_stop_on_close);
 #endif
 
 #ifdef ENABLE_CRASH_HANDLER
