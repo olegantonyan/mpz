@@ -5,6 +5,7 @@
 #include "config/local.h"
 #include "ipc/instance.h"
 #include "mainwindow.h"
+#include "playlists_ui/playlistscontroller.h"
 
 #include <QComboBox>
 #include <QListView>
@@ -25,6 +26,7 @@ private slots:
   void libraryTreeShowsTheMpdRoot();
   void thePlaylistsViewStartsFromTheServer();
   void aPlaylistCreatedOnTheServerShowsUpInTheList();
+  void leavingRepeatOneAfterPlaylistRemovalUpdatesTheQueue();
 
 private:
   QTreeView *treeView() const;
@@ -113,6 +115,29 @@ void TestMpdMainWindow::aPlaylistCreatedOnTheServerShowsUpInTheList() {
 
   QTRY_VERIFY_WITH_TIMEOUT(list->model()->rowCount(QModelIndex()) == 1, 30000);
   QCOMPARE(list->model()->index(0, 0, QModelIndex()).data().toString(), QString("made_elsewhere"));
+}
+
+void TestMpdMainWindow::leavingRepeatOneAfterPlaylistRemovalUpdatesTheQueue() {
+  auto *order = window->findChild<QComboBox *>("orderComboBox");
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  QVERIFY(order && playlists);
+  global->saveStopWhenTrackRemoved(false);
+  server.command("playlistadd temporary wav/long_a.wav");
+  QTRY_VERIFY(playlists->playlistByName("temporary"));
+  auto playlist = playlists->playlistByName("temporary");
+  playlists->on_jumpTo(playlist);
+  QTRY_COMPARE(playlist->tracks().size(), 1);
+  order->setCurrentText("repeat one");
+  emit playlists->doubleclicked(playlist);
+  QTRY_VERIFY(server.command("status").contains("state: play"));
+  QTRY_VERIFY(server.command("status").contains("single: 1"));
+
+  server.command("rm temporary");
+  QTRY_VERIFY(!playlists->playlistByName("temporary"));
+  order->setCurrentText("sequential (no loop)");
+  QTRY_VERIFY(server.command("status").contains("single: 0"));
+  QTRY_VERIFY(server.command("status").contains("repeat: 0"));
+  QVERIFY(server.command("status").contains("state: play"));
 }
 
 MPZ_GUI_TEST_MAIN(TestMpdMainWindow)

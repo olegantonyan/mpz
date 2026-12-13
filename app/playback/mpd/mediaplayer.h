@@ -43,6 +43,7 @@ namespace Playback {
       QTimer progress_timer;
       MpdClient::Status last_status;
       bool track_changed = false;
+      bool seeking_to_start = false;
 
       MediaPlayer::State stateByStatus(const MpdClient::Status &status);
 

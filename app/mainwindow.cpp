@@ -351,8 +351,8 @@ void MainWindow::setupOrderCombobox() {
 #ifdef ENABLE_MPD_SUPPORT
     if (mpd_order != nullptr) {
       mpd_order->onOrderChanged();
-      if (repeat_one != was_repeat_one) {
-        mpd_order->updateByTrack(player->currentTrack());
+      if (repeat_one != was_repeat_one && modus_operandi.get() == ModusOperandi::MODUS_MPD) {
+        mpd_order->updateByTrackUid(player->currentTrack().uid());
       }
     }
 #endif

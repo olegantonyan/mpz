@@ -15,19 +15,18 @@ namespace Playback {
     void PlaybackOrder::updateByTrackUid(quint64 track_uid) {
       auto playlist = playlists->playlistByTrackUid(track_uid);
 
-      if (!playlist) {
-        return;
-      }
-
-      bool rng = (playlist->random() == Playlist::Playlist::Random) || (global_conf.playbackOrder() == "random");
-      bool norepeat = (playlist->random() == Playlist::Playlist::SequentialNoLoop) || (global_conf.playbackOrder() == "sequential (no loop)");
-      const bool repeat_one = global_conf.playbackOrder() == "repeat one";
+      // MPD keeps playing the queue even after the stored playlist is removed.
+      const auto order = global_conf.playbackOrder();
+      const bool rng = (playlist && playlist->random() == Playlist::Playlist::Random) || order == "random";
+      const bool norepeat = (playlist && playlist->random() == Playlist::Playlist::SequentialNoLoop) || order == "sequential (no loop)";
+      const bool repeat_one = order == "repeat one";
 
       client.setRepeat(repeat_one || !norepeat);
       client.setSingle(repeat_one);
       client.setRandom(!repeat_one && rng);
-      // qDebug() << "resetAllPriorities";
-      client.resetAllPriorities(); // in case of playback follows cursor
+      if (playlist) {
+        client.resetAllPriorities(); // in case of playback follows cursor
+      }
     }
 
     void PlaybackOrder::onOrderChanged() {
