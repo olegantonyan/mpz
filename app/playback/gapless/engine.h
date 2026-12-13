@@ -1,6 +1,8 @@
 #ifndef GAPLESS_ENGINE_H
 #define GAPLESS_ENGINE_H
 
+#include "playback/gapless/crossfade.h"
+#include "playback/gapless/loudnesstrace.h"
 #include "playback/gapless/pcmcache.h"
 #include "playback/gapless/streamsource.h"
 #include "playback/gapless/timeline.h"
@@ -23,6 +25,7 @@
 #include <QUrl>
 
 #include <functional>
+#include <optional>
 
 namespace Playback::Gapless {
   class Engine : public QObject {
@@ -50,6 +53,7 @@ namespace Playback::Gapless {
     void setPositionMs(qint64 ms);
     void setVolume(int pct);
     void setEqualizer(const Eq::EqProfile &profile, bool enabled);
+    void setCrossfade(const Crossfade::Settings &settings);
     void prepareNextTrack(const Track &t);
     void setOutputDevice(QByteArray id);
 
@@ -64,6 +68,12 @@ namespace Playback::Gapless {
     void effectiveOutputDeviceChanged(const QByteArray &device_id);
 
   private:
+    struct Fade {
+      int segment = -1;
+      qint64 frames = 0;
+      bool sum = false;
+    };
+
     void hardSwitchTo(const Track &t);
     void adoptRegion(const Track &t, const Timeline::Pos &pos);
     void newDecoder();
@@ -80,6 +90,9 @@ namespace Playback::Gapless {
     void onPrebufferFinished(const QUrl &url, qint64 total_frames);
     void onPrebufferError(const QUrl &url, const QString &message);
     void appendPreparedSegment();
+    std::optional<Fade> planFade() const;
+    qint64 fadeStartAbs(int segment) const;
+    qint64 prebufferCapBytes(const QAudioFormat &format) const;
     qint64 preparedEndFrame() const;
     void performDrainRestart();
     void resetPreparedState();
@@ -156,8 +169,14 @@ namespace Playback::Gapless {
     qint64 prepared_begin_frame = 0;
     qint64 prepared_end_frame = -1;
     qint64 prepared_total_frames = 0;
+    qint64 prepared_cap_bytes = 0;
     int volume_pct = 100;
     Eq::Equalizer eq;
+    Crossfade::Settings crossfade;
+    Crossfade::Mixer mixer;
+    Fade fade;
+    LoudnessTrace current_trace;
+    LoudnessTrace prepared_trace;
     std::function<double(const Track &)> rg_resolver;
     qint64 last_filtered_frame = -1; // abs frame the EQ state is contiguous with; mismatch => reset on seek
     QByteArray output_device_id;

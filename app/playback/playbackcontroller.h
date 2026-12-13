@@ -74,6 +74,7 @@ namespace Playback {
     void setEqualizer(const Eq::EqProfile &profile, bool enabled);
     void setReplayGainResolver(ReplayGainResolver fn);
     void refreshReplayGain();
+    void setCrossfade(const Gapless::Crossfade::Settings &settings);
 #endif
 #ifdef ENABLE_DEVICES_MENU
     void setOutputDevice(QByteArray deviceid);

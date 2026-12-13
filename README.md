@@ -24,6 +24,7 @@ In version 2.0.0 an experimental [mpd](https://musicpd.org) client mode was adde
 - Native C++/Qt UI - fast and responsive
 - Drag-n-drop files and folders from file manager
 - Gapless playback
+- Crossfade and MixRamp, with an option to keep album tracks gapless
 - Equalizer with 10-band and full parametric modes, supports presets from AutoEq, SquigLink and others
 - Internet radio in `m3u` and `pls` formats, as well as built-in radio library
 - CUE sheets, with gapless playback of single-file albums
@@ -153,6 +154,7 @@ Other options:
 Some features require Qt6:
 
 - Gapless playback
+- Crossfade and MixRamp
 - Equalizer
 - Audio output switch
 - Dynamic range meter

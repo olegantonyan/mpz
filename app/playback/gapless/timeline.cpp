@@ -25,7 +25,7 @@ namespace Playback::Gapless {
   }
 
   int Timeline::appendSegment(const Track &t, const QUrl &url, qint64 begin_frame, qint64 end_frame,
-                              double gain_db) {
+                              double gain_db, qint64 lead_in) {
     if (!segments.isEmpty() && length(segments.last()) < 0) {
       return -1;
     }
@@ -35,6 +35,7 @@ namespace Playback::Gapless {
     s.begin_frame = begin_frame;
     s.end_frame = end_frame;
     s.gain_db = gain_db;
+    s.lead_in = qMax<qint64>(0, lead_in);
     segments.append(s);
     recomputeAbs();
     return segments.size() - 1;
@@ -123,6 +124,20 @@ namespace Playback::Gapless {
     if (valid(idx)) {
       segments[idx].gain_db = gain_db;
     }
+  }
+
+  qint64 Timeline::segmentLeadIn(int idx) const {
+    return valid(idx) ? segments.at(idx).lead_in : 0;
+  }
+
+  void Timeline::dropLeadIn(int idx) {
+    if (!valid(idx) || segments.at(idx).lead_in == 0) {
+      return;
+    }
+    Segment &s = segments[idx];
+    s.begin_frame -= s.lead_in;
+    s.lead_in = 0;
+    recomputeAbs();
   }
 
   void Timeline::reset(const Track &t, const QUrl &url, qint64 begin_frame, qint64 end_frame,

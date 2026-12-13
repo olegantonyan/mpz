@@ -28,6 +28,7 @@ signals:
   void trayIconToggled();
   void waveformToggled(bool enabled);
   void colorSchemeChanged(const QString &scheme);
+  void crossfadeChanged();
 
 private:
   Config::Global &global_conf;
@@ -35,6 +36,12 @@ private:
 
   QCheckBox *check_stop_when_track_removed = nullptr;
   QCheckBox *check_inhibit_sleep = nullptr;
+#ifdef ENABLE_GAPLESS
+  QSpinBox *spin_crossfade = nullptr;
+  QCheckBox *check_crossfade_skip_album = nullptr;
+  QCheckBox *check_mixramp = nullptr;
+  QSpinBox *spin_mixramp_db = nullptr;
+#endif
   QSpinBox *spin_buffer_kib = nullptr;
 
   QCheckBox *check_tray_icon = nullptr;
@@ -76,6 +83,7 @@ private:
   bool tray_was_enabled = false;
 
   QWidget *buildGeneralTab();
+  QWidget *buildPlaybackTab();
   QWidget *buildOnlineTab();
   QWidget *buildAdvancedTab();
   QLayout *buildCacheButtons(const QString &open_text, const QString &clear_text,

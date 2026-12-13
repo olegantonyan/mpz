@@ -35,6 +35,8 @@ private slots:
   void uncheckingAProviderRemovesIt();
   void trayToggleIsReportedOnlyOnAChange();
   void waveformToggleIsReportedInBothDirections();
+  void crossfadeRowsFollowTheirParents();
+  void crossfadeChangeIsReportedAndSaved();
   void applySavesEditedShortcuts();
 
 private:
@@ -46,6 +48,7 @@ private:
 
   static QCheckBox *checkbox(SettingsDialog &dlg, const QString &text);
   static QSpinBox *spinAfter(SettingsDialog &dlg, const QString &checkbox_text);
+  static QSpinBox *spinWithSuffix(SettingsDialog &dlg, const QString &suffix);
   static QTableWidget *columnsTable(SettingsDialog &dlg);
   static void apply(SettingsDialog &dlg);
 };
@@ -81,6 +84,15 @@ QCheckBox *TestSettingsDialog::checkbox(SettingsDialog &dlg, const QString &text
 QSpinBox *TestSettingsDialog::spinAfter(SettingsDialog &dlg, const QString &checkbox_text) {
   auto *box = checkbox(dlg, checkbox_text);
   return box ? box->parentWidget()->findChild<QSpinBox *>() : nullptr;
+}
+
+QSpinBox *TestSettingsDialog::spinWithSuffix(SettingsDialog &dlg, const QString &suffix) {
+  for (auto *spin : dlg.findChildren<QSpinBox *>()) {
+    if (spin->suffix() == suffix) {
+      return spin;
+    }
+  }
+  return nullptr;
 }
 
 QTableWidget *TestSettingsDialog::columnsTable(SettingsDialog &dlg) {
@@ -302,6 +314,63 @@ void TestSettingsDialog::waveformToggleIsReportedInBothDirections() {
   QCOMPARE(spy.count(), 2);
   QCOMPARE(spy.last().first().toBool(), true);
   QVERIFY(!global->waveformDisabled());
+}
+
+void TestSettingsDialog::crossfadeRowsFollowTheirParents() {
+  SettingsDialog dlg(*global, *local, shortcuts.get());
+  auto *seconds = spinWithSuffix(dlg, " s");
+  if (seconds == nullptr) {
+    QSKIP("gapless disabled, no crossfade setting");
+  }
+  auto *skip_album = checkbox(dlg, "Skip crossfade within albums");
+  auto *mixramp = checkbox(dlg, "MixRamp (overlap by loudness)");
+  auto *level = spinWithSuffix(dlg, " dB");
+  QVERIFY(skip_album != nullptr && mixramp != nullptr && level != nullptr);
+  QCOMPARE(seconds->value(), 0);
+  QCOMPARE(seconds->text(), QString("Off"));
+  QCOMPARE(level->value(), -17);
+  QVERIFY(!skip_album->isEnabled());
+  QVERIFY(!mixramp->isEnabled());
+  QVERIFY(!level->isEnabled());
+
+  seconds->setValue(5);
+  QVERIFY(skip_album->isEnabled());
+  QVERIFY(mixramp->isEnabled());
+  QVERIFY(!level->isEnabled());
+
+  mixramp->setChecked(true);
+  QVERIFY(level->isEnabled());
+
+  seconds->setValue(0);
+  QVERIFY(!level->isEnabled());
+  QVERIFY(mixramp->isChecked());
+}
+
+void TestSettingsDialog::crossfadeChangeIsReportedAndSaved() {
+  SettingsDialog dlg(*global, *local, shortcuts.get());
+  auto *seconds = spinWithSuffix(dlg, " s");
+  if (seconds == nullptr) {
+    QSKIP("gapless disabled, no crossfade setting");
+  }
+  QSignalSpy spy(&dlg, &SettingsDialog::crossfadeChanged);
+
+  apply(dlg);
+  QCOMPARE(spy.count(), 0);
+  QCOMPARE(global->crossfadeSeconds(), 0);
+
+  seconds->setValue(6);
+  checkbox(dlg, "Skip crossfade within albums")->setChecked(true);
+  checkbox(dlg, "MixRamp (overlap by loudness)")->setChecked(true);
+  spinWithSuffix(dlg, " dB")->setValue(-25);
+  apply(dlg);
+  QCOMPARE(spy.count(), 1);
+  QCOMPARE(global->crossfadeSeconds(), 6);
+  QCOMPARE(global->crossfadeSkipAlbum(), true);
+  QCOMPARE(global->mixRamp(), true);
+  QCOMPARE(global->mixRampDb(), std::optional<int>(-25));
+
+  apply(dlg);
+  QCOMPARE(spy.count(), 1);
 }
 
 void TestSettingsDialog::applySavesEditedShortcuts() {

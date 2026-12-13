@@ -12,6 +12,8 @@
 #include <QVector>
 #include <QMap>
 
+#include <optional>
+
 namespace Config {
   class Global : public SingleInstanceGuard<Global> {
   public:
@@ -39,6 +41,18 @@ namespace Config {
 
     int gaplessCacheSizeMb() const;
     void saveGaplessCacheSizeMb(int arg);
+
+    int crossfadeSeconds() const;
+    void saveCrossfadeSeconds(int arg);
+
+    bool crossfadeSkipAlbum() const;
+    void saveCrossfadeSkipAlbum(bool arg);
+
+    bool mixRamp() const;
+    void saveMixRamp(bool arg);
+
+    std::optional<int> mixRampDb() const;
+    void saveMixRampDb(int arg);
 
     bool minimizeToTray() const;
     void saveMinimizeToTray(bool arg);

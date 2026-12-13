@@ -31,6 +31,7 @@ namespace Playback::Gapless {
     void setEqualizer(const Eq::EqProfile &profile, bool enabled) override;
     void setReplayGainResolver(ReplayGainResolver fn) override;
     void refreshReplayGain() override;
+    void setCrossfade(const Crossfade::Settings &settings);
     void setTrack(const Track &track) override;
     void clearTrack() override;
     void prepareNextTrack(const Track &track) override;

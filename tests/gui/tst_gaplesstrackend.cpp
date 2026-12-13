@@ -1,6 +1,7 @@
 #include "playback/gapless/engine.h"
 
 #include <QDataStream>
+#include <QtMath>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -8,7 +9,7 @@
 using Playback::Gapless::Engine;
 
 namespace {
-  bool writeSilence(const QString &path, quint32 frames) {
+  bool writeWav(const QString &path, quint32 frames, quint32 tone_begin = 0, quint32 tone_end = 0) {
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
       return false;
@@ -23,7 +24,18 @@ namespace {
         << quint16(2) << quint16(16);
     file.write("data");
     out << bytes;
-    return out.status() == QDataStream::Ok && file.resize(44 + bytes);
+    if (tone_end <= tone_begin) {
+      return out.status() == QDataStream::Ok && file.resize(44 + bytes);
+    }
+    for (quint32 i = 0; i < frames; i++) {
+      const bool tone = i >= tone_begin && i < tone_end;
+      out << qint16(tone ? qRound(16384.0 * qSin(2.0 * M_PI * 1000.0 * i / 44100.0)) : 0);
+    }
+    return out.status() == QDataStream::Ok;
+  }
+
+  bool writeSilence(const QString &path, quint32 frames) {
+    return writeWav(path, frames);
   }
 
   Track cue(const QString &path, quint32 begin, quint32 duration) {
@@ -138,6 +150,57 @@ private slots:
     QCoreApplication::processEvents();
     QVERIFY(next.isEmpty());
     QVERIFY(errors.isEmpty());
+  }
+
+  void crossfadeHandsOverInsideTheNextTrack() {
+    const QString a = dir.filePath("fade_a.wav");
+    const QString b = dir.filePath("fade_b.wav");
+    QVERIFY(writeSilence(a, 25 * 44100));
+    QVERIFY(writeSilence(b, 25 * 44100));
+    Engine engine(32 * 1024 * 1024, 0);
+    Playback::Gapless::Crossfade::Settings settings;
+    settings.seconds = 3;
+    engine.setCrossfade(settings);
+    QSignalSpy next(&engine, &Engine::nextRequested);
+    QSignalSpy errors(&engine, &Engine::error);
+    const Track second(b);
+    connect(&engine, &Engine::aboutToFinish, this, [&] { engine.prepareNextTrack(second); });
+    QVERIFY(startFile(engine, Track(a)));
+    QTRY_VERIFY_WITH_TIMEOUT(engine.positionMs() > 0, 3000);
+    engine.setPositionMs(20000);
+    QTRY_COMPARE_WITH_TIMEOUT(next.count(), 1, 8000);
+    engine.setTrack(second);
+    engine.play();
+    QVERIFY2(engine.positionMs() >= 2900, qPrintable(QString::number(engine.positionMs())));
+    engine.setPositionMs(0);
+    QTRY_VERIFY_WITH_TIMEOUT(engine.positionMs() > 0 && engine.positionMs() < 1000, 1500);
+    QVERIFY(errors.isEmpty());
+    engine.stop();
+  }
+
+  void mixRampOverlapsTheQuietParts() {
+    const QString a = dir.filePath("ramp_a.wav");
+    const QString b = dir.filePath("ramp_b.wav");
+    QVERIFY(writeWav(a, 26 * 44100, 0, 22 * 44100));
+    QVERIFY(writeWav(b, 25 * 44100, 3 * 44100, 25 * 44100));
+    Engine engine(32 * 1024 * 1024, 0);
+    Playback::Gapless::Crossfade::Settings settings;
+    settings.seconds = 2;
+    settings.mixramp = true;
+    engine.setCrossfade(settings);
+    QSignalSpy next(&engine, &Engine::nextRequested);
+    QSignalSpy errors(&engine, &Engine::error);
+    const Track second(b);
+    connect(&engine, &Engine::aboutToFinish, this, [&] { engine.prepareNextTrack(second); });
+    QVERIFY(startFile(engine, Track(a)));
+    QTRY_VERIFY_WITH_TIMEOUT(engine.positionMs() > 0, 3000);
+    engine.setPositionMs(15000);
+    QTRY_COMPARE_WITH_TIMEOUT(next.count(), 1, 15000);
+    engine.setTrack(second);
+    engine.play();
+    QVERIFY2(engine.positionMs() >= 5500 && engine.positionMs() < 7000, qPrintable(QString::number(engine.positionMs())));
+    QVERIFY(errors.isEmpty());
+    engine.stop();
   }
 
   void oddLengthFileDrains() {

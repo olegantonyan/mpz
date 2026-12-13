@@ -77,6 +77,10 @@ namespace Playback::Gapless {
     engine.refreshReplayGain();
   }
 
+  void GaplessMediaPlayer::setCrossfade(const Crossfade::Settings &settings) {
+    engine.setCrossfade(settings);
+  }
+
   void GaplessMediaPlayer::setTrack(const Track &track) {
     track_set = true;
     engine.setTrack(track);

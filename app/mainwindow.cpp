@@ -172,6 +172,7 @@ MainWindow::MainWindow(const QStringList &args, IPC::Instance *instance, Config:
 #ifdef ENABLE_GAPLESS
   setupEqualizer();
   setupReplayGain();
+  applyCrossfade();
 #endif
 
   CoverArt::Covers::instance(modus_operandi);
@@ -550,6 +551,9 @@ void MainWindow::openSettings() {
   connect(&dlg, &SettingsDialog::trayIconToggled, this, &MainWindow::setupTrayIcon);
   connect(&dlg, &SettingsDialog::waveformToggled, player, &Playback::Controller::setWaveformEnabled);
   connect(&dlg, &SettingsDialog::colorSchemeChanged, static_cast<MpzApplication *>(qApp), &MpzApplication::applyColorScheme);
+#ifdef ENABLE_GAPLESS
+  connect(&dlg, &SettingsDialog::crossfadeChanged, this, &MainWindow::applyCrossfade);
+#endif
   dlg.exec();
 }
 
@@ -937,6 +941,15 @@ void MainWindow::setupReplayGain() {
 
   connect(&modus_operandi, &ModusOperandi::changed, this, &MainWindow::updateReplayGainStatus);
   updateReplayGainStatus();
+}
+
+void MainWindow::applyCrossfade() {
+  Playback::Gapless::Crossfade::Settings settings;
+  settings.seconds = global_conf.crossfadeSeconds();
+  settings.skip_album = global_conf.crossfadeSkipAlbum();
+  settings.mixramp = global_conf.mixRamp();
+  settings.mixramp_db = global_conf.mixRampDb().value_or(settings.mixramp_db);
+  player->setCrossfade(settings);
 }
 
 void MainWindow::updateReplayGainStatus() {

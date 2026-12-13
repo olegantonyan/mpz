@@ -212,6 +212,7 @@ private:
   void applyEqForDevice(const QByteArray &device_id);
   void setupReplayGain();
   void openReplayGainDialog();
+  void applyCrossfade();
   void updateReplayGainStatus();
 #endif
 #ifdef ENABLE_MPD_SUPPORT

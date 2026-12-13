@@ -15,6 +15,8 @@ private slots:
   void stopWhenTrackRemoved_readsFalse();
   void gaplessCacheSizeMb_defaultsZero();
   void gaplessCacheSizeMb_roundTrips();
+  void crossfade_defaultsOff();
+  void crossfade_roundTrips();
   void lyricsProviders_defaultsToEmpty();
   void lyricsProviders_ignoresMalformedValue();
   void lyricsProviders_keepsLegacyBuiltinEntries();
@@ -86,6 +88,30 @@ void TestGlobalConfig::gaplessCacheSizeMb_roundTrips() {
   }
   Config::Global reloaded;
   QCOMPARE(reloaded.gaplessCacheSizeMb(), 250);
+}
+
+void TestGlobalConfig::crossfade_defaultsOff() {
+  Config::Global g;
+  QCOMPARE(g.crossfadeSeconds(), 0);
+  QCOMPARE(g.crossfadeSkipAlbum(), false);
+  QCOMPARE(g.mixRamp(), false);
+  QCOMPARE(g.mixRampDb(), std::optional<int>());
+}
+
+void TestGlobalConfig::crossfade_roundTrips() {
+  {
+    Config::Global g;
+    g.saveCrossfadeSeconds(7);
+    g.saveCrossfadeSkipAlbum(true);
+    g.saveMixRamp(true);
+    g.saveMixRampDb(-23);
+    g.sync();
+  }
+  Config::Global reloaded;
+  QCOMPARE(reloaded.crossfadeSeconds(), 7);
+  QCOMPARE(reloaded.crossfadeSkipAlbum(), true);
+  QCOMPARE(reloaded.mixRamp(), true);
+  QCOMPARE(reloaded.mixRampDb(), std::optional<int>(-23));
 }
 
 // No online provider is enabled until the user picks one; built-in lyrics sources are always on and never appear in the config.

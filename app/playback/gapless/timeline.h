@@ -16,7 +16,7 @@ namespace Playback::Gapless {
     };
 
     int appendSegment(const Track &t, const QUrl &url, qint64 begin_frame, qint64 end_frame,
-                      double gain_db = 0.0);
+                      double gain_db = 0.0, qint64 lead_in = 0);
     void closeSegment(int idx, qint64 end_frame_in_file);
     void removeLastSegment();
     Pos map(qint64 absolute_frame) const;
@@ -33,6 +33,10 @@ namespace Playback::Gapless {
     double segmentGainDb(int idx) const;
     void setSegmentGainDb(int idx, double gain_db);
 
+    // Frames of the track before begin_frame that already played, mixed into the previous segment's fade.
+    qint64 segmentLeadIn(int idx) const;
+    void dropLeadIn(int idx);
+
     void reset(const Track &t, const QUrl &url, qint64 begin_frame, qint64 end_frame,
                double gain_db = 0.0);
     void clear();
@@ -45,6 +49,7 @@ namespace Playback::Gapless {
       qint64 end_frame = -1;
       qint64 abs_start = 0;
       double gain_db = 0.0;
+      qint64 lead_in = 0;
     };
 
     static qint64 length(const Segment &s);

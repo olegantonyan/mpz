@@ -5,6 +5,9 @@
 #include "coverart/online/providerchain.h"
 #include "lyrics/cache.h"
 #include "lyrics/providerchain.h"
+#ifdef ENABLE_GAPLESS
+  #include "playback/gapless/crossfade.h"
+#endif
 #ifdef ENABLE_CRASH_HANDLER
   #include "crash_handler.h"
 #endif
@@ -69,6 +72,7 @@ SettingsDialog::SettingsDialog(Config::Global &global_c, Config::Local &local_c,
 
   auto *tabs = new QTabWidget(this);
   tabs->addTab(buildGeneralTab(),  tr("General"));
+  tabs->addTab(buildPlaybackTab(), tr("Playback"));
   // "&&" so the ampersand renders instead of being eaten as a mnemonic.
   tabs->addTab(buildOnlineTab(),   tr("Online lyrics && covers"));
   tabs->addTab(shortcuts_editor,   tr("Keyboard shortcuts"));
@@ -120,13 +124,9 @@ SettingsDialog::SettingsDialog(Config::Global &global_c, Config::Local &local_c,
           this, &SettingsDialog::onButtonBoxClicked);
 }
 
-QWidget *SettingsDialog::buildGeneralTab() {
+QWidget *SettingsDialog::buildPlaybackTab() {
   auto *page = new QWidget;
-  auto *vbox = new QVBoxLayout(page);
-
-  // Playback
-  auto *gb_playback = new QGroupBox(tr("Playback"));
-  auto *pv = new QVBoxLayout(gb_playback);
+  auto *pv = new QVBoxLayout(page);
 
   check_stop_when_track_removed = new QCheckBox(
     tr("Stop playback when current track or playlist is removed"));
@@ -137,7 +137,61 @@ QWidget *SettingsDialog::buildGeneralTab() {
   check_inhibit_sleep->setChecked(global_conf.inhibitSleepWhilePlaying());
   pv->addWidget(check_inhibit_sleep);
 
-  vbox->addWidget(gb_playback);
+#ifdef ENABLE_GAPLESS
+  namespace Crossfade = Playback::Gapless::Crossfade;
+  auto *xfade_row = new QHBoxLayout;
+  xfade_row->addWidget(new QLabel(tr("Crossfade:")));
+  spin_crossfade = new QSpinBox;
+  spin_crossfade->setRange(0, Crossfade::kMaxSeconds);
+  spin_crossfade->setSuffix(" " + tr("s"));
+  spin_crossfade->setSpecialValueText(tr("Off"));
+  spin_crossfade->setValue(std::clamp(global_conf.crossfadeSeconds(), 0, Crossfade::kMaxSeconds));
+  xfade_row->addWidget(spin_crossfade);
+  xfade_row->addStretch();
+  pv->addLayout(xfade_row);
+
+  check_crossfade_skip_album = new QCheckBox(tr("Skip crossfade within albums"));
+  check_crossfade_skip_album->setChecked(global_conf.crossfadeSkipAlbum());
+  pv->addWidget(check_crossfade_skip_album);
+
+  check_mixramp = new QCheckBox(tr("MixRamp (overlap by loudness)"));
+  check_mixramp->setChecked(global_conf.mixRamp());
+  pv->addWidget(check_mixramp);
+
+  auto *mixramp_row = new QHBoxLayout;
+  auto *mixramp_label = new QLabel(tr("MixRamp level:"));
+  mixramp_row->addWidget(mixramp_label);
+  spin_mixramp_db = new QSpinBox;
+  spin_mixramp_db->setRange(Crossfade::kMixRampMinDb, Crossfade::kMixRampMaxDb);
+  spin_mixramp_db->setSuffix(" " + tr("dB"));
+  spin_mixramp_db->setValue(std::clamp(global_conf.mixRampDb().value_or(Crossfade::kMixRampDefaultDb),
+                                       Crossfade::kMixRampMinDb, Crossfade::kMixRampMaxDb));
+  spin_mixramp_db->setToolTip(tr("Loudness where the two songs meet, relative to the ReplayGain reference. "
+                                 "A higher level gives a longer overlap."));
+  mixramp_row->addWidget(spin_mixramp_db);
+  mixramp_row->addStretch();
+  pv->addLayout(mixramp_row);
+
+  auto sync_crossfade_rows = [this, mixramp_label]() {
+    const bool on = spin_crossfade->value() > 0;
+    check_crossfade_skip_album->setEnabled(on);
+    check_mixramp->setEnabled(on);
+    const bool level = on && check_mixramp->isChecked();
+    mixramp_label->setEnabled(level);
+    spin_mixramp_db->setEnabled(level);
+  };
+  connect(spin_crossfade, qOverload<int>(&QSpinBox::valueChanged), this, sync_crossfade_rows);
+  connect(check_mixramp, &QCheckBox::toggled, this, sync_crossfade_rows);
+  sync_crossfade_rows();
+#endif
+
+  pv->addStretch();
+  return page;
+}
+
+QWidget *SettingsDialog::buildGeneralTab() {
+  auto *page = new QWidget;
+  auto *vbox = new QVBoxLayout(page);
 
   // Interface
   auto *gb_iface = new QGroupBox(tr("Interface"));
@@ -765,6 +819,20 @@ void SettingsDialog::apply() {
   // Playback
   global_conf.saveStopWhenTrackRemoved(check_stop_when_track_removed->isChecked());
   global_conf.saveInhibitSleepWhilePlaying(check_inhibit_sleep->isChecked());
+#ifdef ENABLE_GAPLESS
+  const bool crossfade_changed =
+      global_conf.crossfadeSeconds() != spin_crossfade->value() ||
+      global_conf.crossfadeSkipAlbum() != check_crossfade_skip_album->isChecked() ||
+      global_conf.mixRamp() != check_mixramp->isChecked() ||
+      global_conf.mixRampDb().value_or(Playback::Gapless::Crossfade::kMixRampDefaultDb) != spin_mixramp_db->value();
+  global_conf.saveCrossfadeSeconds(spin_crossfade->value());
+  global_conf.saveCrossfadeSkipAlbum(check_crossfade_skip_album->isChecked());
+  global_conf.saveMixRamp(check_mixramp->isChecked());
+  global_conf.saveMixRampDb(spin_mixramp_db->value());
+  if (crossfade_changed) {
+    emit crossfadeChanged();
+  }
+#endif
 
   // Interface
   global_conf.saveTrayIconEnabled(check_tray_icon->isChecked());

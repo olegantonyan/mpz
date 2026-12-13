@@ -16,6 +16,8 @@ private slots:
   void absoluteForTrackMsClamping();
   void resetKeepsOneSegment();
   void emptyTimeline();
+  void leadInShiftsBeginNotStart();
+  void dropLeadInRestoresTheHead();
 };
 
 void TestGaplessTimeline::contiguousSameFileBoundaries() {
@@ -180,6 +182,49 @@ void TestGaplessTimeline::emptyTimeline() {
   QCOMPARE(tl.absoluteForTrackMs(0, 100, 44100), qint64(-1));
   QCOMPARE(tl.segmentUrl(0), QUrl());
   QCOMPARE(tl.segmentBeginInFile(0), qint64(0));
+}
+
+void TestGaplessTimeline::leadInShiftsBeginNotStart() {
+  Timeline tl;
+  Track t1("/m/a.flac", 0);
+  Track t2("/m/b.flac", 0);
+  QUrl a("file:///m/a.flac"), b("file:///m/b.flac");
+
+  tl.appendSegment(t1, a, 0, 1000);
+  QCOMPARE(tl.appendSegment(t2, b, 300, 2000, 0.0, 300), 1);
+  QCOMPARE(tl.segmentLeadIn(0), qint64(0));
+  QCOMPARE(tl.segmentLeadIn(1), qint64(300));
+  QCOMPARE(tl.segmentStartAbs(1), qint64(1000));
+  QCOMPARE(tl.segmentEndAbs(1), qint64(2700));
+  QCOMPARE(tl.map(1000).track_frame, qint64(300));
+  QCOMPARE(tl.segmentLeadIn(7), qint64(0));
+}
+
+void TestGaplessTimeline::dropLeadInRestoresTheHead() {
+  Timeline tl;
+  Track t1("/m/a.flac", 0);
+  Track t2("/m/b.flac", 0);
+  Track t3("/m/c.flac", 0);
+  QUrl a("file:///m/a.flac"), b("file:///m/b.flac"), c("file:///m/c.flac");
+
+  tl.appendSegment(t1, a, 0, 1000);
+  tl.appendSegment(t2, b, 300, 2000, 0.0, 300);
+  tl.appendSegment(t3, c, 100, 500, 0.0, 100);
+  QCOMPARE(tl.segmentStartAbs(2), qint64(2700));
+
+  tl.dropLeadIn(1);
+  QCOMPARE(tl.segmentLeadIn(1), qint64(0));
+  QCOMPARE(tl.segmentBeginInFile(1), qint64(0));
+  QCOMPARE(tl.segmentStartAbs(1), qint64(1000));
+  QCOMPARE(tl.segmentEndAbs(1), qint64(3000));
+  QCOMPARE(tl.map(1000).track_frame, qint64(0));
+  QCOMPARE(tl.segmentStartAbs(2), qint64(3000));
+  QCOMPARE(tl.segmentLeadIn(2), qint64(100));
+
+  tl.dropLeadIn(1);
+  QCOMPARE(tl.segmentBeginInFile(1), qint64(0));
+  tl.dropLeadIn(9);
+  QCOMPARE(tl.segmentCount(), 3);
 }
 
 QTEST_GUILESS_MAIN(TestGaplessTimeline)

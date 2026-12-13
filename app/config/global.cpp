@@ -99,6 +99,43 @@ namespace Config {
     storage.set("gapless_cache_size_mb", Config::Value(arg));
   }
 
+  int Global::crossfadeSeconds() const {
+    return storage.get("crossfade_seconds").get<int>();
+  }
+
+  void Global::saveCrossfadeSeconds(int arg) {
+    storage.set("crossfade_seconds", Config::Value(arg));
+  }
+
+  bool Global::crossfadeSkipAlbum() const {
+    return storage.get("crossfade_skip_album").get<bool>();
+  }
+
+  void Global::saveCrossfadeSkipAlbum(bool arg) {
+    storage.set("crossfade_skip_album", Config::Value(arg));
+  }
+
+  bool Global::mixRamp() const {
+    return storage.get("mixramp").get<bool>();
+  }
+
+  void Global::saveMixRamp(bool arg) {
+    storage.set("mixramp", Config::Value(arg));
+  }
+
+  std::optional<int> Global::mixRampDb() const {
+    bool ok = false;
+    const Config::Value v = storage.get("mixramp_db", &ok);
+    if (!ok) {
+      return std::nullopt;
+    }
+    return v.get<int>();
+  }
+
+  void Global::saveMixRampDb(int arg) {
+    storage.set("mixramp_db", Config::Value(arg));
+  }
+
   bool Global::minimizeToTray() const {
     return storage.get("minimize_to_tray").get<bool>();
   }

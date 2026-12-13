@@ -17,6 +17,9 @@ namespace Playback::Gapless {
     constexpr qint64 kStreamRunwaySeconds = 1;
     constexpr int kOutputRetryMs = 2000;
     constexpr qint64 kOutputGiveUpMs = 10000;
+    constexpr int kAboutToFinishLeadSeconds = 10;
+    constexpr int kPrebufferSeconds = 10;
+    constexpr int kFadeHeadMarginSeconds = 3;
     bool sameFormat(const QAudioFormat &a, const QAudioFormat &b) {
       return a.sampleRate() == b.sampleRate() && a.channelCount() == b.channelCount() &&
              a.sampleFormat() == b.sampleFormat();
@@ -58,7 +61,7 @@ namespace Playback::Gapless {
     const Timeline::Pos pos = timeline.map(abs);
     const int seg = pos.segment >= 0 ? pos.segment : current_segment;
     const qint64 start = timeline.segmentStartAbs(seg);
-    const qint64 rel = start >= 0 ? qMax<qint64>(0, abs - start) : 0;
+    const qint64 rel = start >= 0 ? qMax<qint64>(0, abs - start) + timeline.segmentLeadIn(seg) : 0;
     return rel * 1000 / rate;
   }
 
@@ -154,6 +157,7 @@ namespace Playback::Gapless {
     destroySink();
     cache.clear();
     timeline.clear();
+    current_trace.reset();
     current_track = t;
     current_url = t.url();
     if (t.isStream()) {
@@ -441,6 +445,10 @@ namespace Playback::Gapless {
     if (url != current_url) {
       return;
     }
+    if (crossfade.mixRampEnabled() && !stream_mode && sink_format.isValid()) {
+      current_trace.add(sink_format, cache.frontierFrame(url), bytes.constData(),
+                        bytes.size() / sink_format.bytesPerFrame());
+    }
     cache.append(url, bytes.constData(), bytes.size());
     feedSink();
     applyBackPressure();
@@ -550,6 +558,7 @@ namespace Playback::Gapless {
     stop();
     cache.clear();
     timeline.clear();
+    current_trace.reset();
     destroySink();
     if (decoder) {
       decoder->deleteLater();
@@ -582,6 +591,7 @@ namespace Playback::Gapless {
     if (rate <= 0 || timeline.segmentCount() == 0) {
       return;
     }
+    timeline.dropLeadIn(current_segment);
     const qint64 target_abs = timeline.absoluteForTrackMs(current_segment, ms, rate);
     if (target_abs < 0) {
       return;
@@ -667,6 +677,17 @@ namespace Playback::Gapless {
     last_filtered_frame = -1;
   }
 
+  void Engine::setCrossfade(const Crossfade::Settings &settings) {
+    crossfade = settings;
+    if (!crossfade.mixRampEnabled()) {
+      current_trace.reset();
+      prepared_trace.reset();
+    }
+    if (prepared_append_deferred && decoder_finished) {
+      appendPreparedSegment();
+    }
+  }
+
   double Engine::resolveReplayGain(const Track &t) const {
     return rg_resolver ? rg_resolver(t) : 0.0;
   }
@@ -738,8 +759,8 @@ namespace Playback::Gapless {
     prepared_end_frame = prepared_track.duration() > 0
                              ? prepared_begin_frame + qint64(prepared_track.duration()) * rate / 1000
                              : -1;
-    const qint64 cap = qMin(cache_budget * 15 / 100, format.bytesForDuration(qint64(10) * 1000000));
-    cache.setPrebufferEntry(prepared_url, format.bytesPerFrame(), cap);
+    prepared_cap_bytes = prebufferCapBytes(format);
+    cache.setPrebufferEntry(prepared_url, format.bytesPerFrame(), prepared_cap_bytes);
     cache.protect(prepared_url, prepared_begin_frame); // pin the head so the capped ring holds the track start
     const bool continuous = sameFormat(format, sink_format);
     qCDebug(mpzGapless) << "prepare" << (continuous ? "continuous" : "drain-restart") << prepared_url;
@@ -757,6 +778,10 @@ namespace Playback::Gapless {
   void Engine::onPrebufferPcm(const QUrl &url, const QByteArray &bytes) {
     if (url != prepared_url || !prebuffer_decoder) {
       return;
+    }
+    if (crossfade.mixRampEnabled() && prepared_format.isValid()) {
+      prepared_trace.add(prepared_format, cache.frontierFrame(url), bytes.constData(),
+                         bytes.size() / prepared_format.bytesPerFrame());
     }
     cache.append(url, bytes.constData(), bytes.size());
     feedSink();
@@ -800,13 +825,98 @@ namespace Playback::Gapless {
     if (prepared_segment_appended || prepared_url.isEmpty()) {
       return;
     }
-    if (timeline.appendSegment(prepared_track, prepared_url, prepared_begin_frame, preparedEndFrame(),
-                               resolveReplayGain(prepared_track)) < 0) {
+    const int last = timeline.segmentCount() - 1;
+    if (last >= 0 && timeline.segmentEndAbs(last) < 0) {
       prepared_append_deferred = true; // current segment still open; retry once it closes
       return;
     }
+    const std::optional<Fade> plan = planFade();
+    if (!plan) {
+      prepared_append_deferred = true; // MixRamp is still measuring the start of the next track
+      return;
+    }
+    const int idx = timeline.appendSegment(prepared_track, prepared_url, prepared_begin_frame + plan->frames,
+                                           preparedEndFrame(), resolveReplayGain(prepared_track), plan->frames);
+    if (idx < 0) {
+      prepared_append_deferred = true;
+      return;
+    }
+    if (plan->frames > 0) {
+      fade = *plan;
+      fade.segment = idx;
+      qCDebug(mpzGapless) << "fade" << (fade.sum ? "mixramp" : "crossfade")
+                          << double(fade.frames) / sink_format.sampleRate() << "s into" << prepared_track.uid();
+    }
     prepared_segment_appended = true;
     prepared_append_deferred = false;
+  }
+
+  std::optional<Engine::Fade> Engine::planFade() const {
+    const Fade none;
+    const int last = timeline.segmentCount() - 1;
+    const int rate = sink_format.sampleRate();
+    if (!crossfade.enabled() || stream_mode || last < 0 || rate <= 0 || prepared_url == current_url ||
+        timeline.segmentUrl(last) != current_url || !sameFormat(prepared_format, sink_format) ||
+        !Crossfade::supportsFormat(sink_format.sampleFormat())) {
+      return none;
+    }
+    if (crossfade.skip_album && Crossfade::isNextAlbumTrack(timeline.segmentTrack(last), prepared_track)) {
+      qCDebug(mpzGapless) << "fade skipped: next track of the album" << prepared_track.uid();
+      return none;
+    }
+    const qint64 old_start = timeline.segmentStartAbs(last);
+    const qint64 old_end = timeline.segmentEndAbs(last);
+    const qint64 old_len = old_end - old_start + timeline.segmentLeadIn(last);
+    const qint64 prepared_end = preparedEndFrame();
+    const qint64 new_len = prepared_end >= 0 ? prepared_end - prepared_begin_frame
+                                             : qint64(prepared_track.duration()) * rate / 1000;
+    const qint64 min_len = Crossfade::kMinTrackMs * rate / 1000;
+    if (old_len < min_len || new_len < min_len) {
+      return none;
+    }
+    // the incoming head stays in the capped prebuffer until the boundary; keep 1 s for the sink's read-ahead
+    const qint64 head_capacity = prepared_cap_bytes / sink_format.bytesPerFrame() - rate;
+    Fade plan;
+    plan.frames = qint64(crossfade.seconds) * rate;
+    if (crossfade.mixramp) {
+      const qint64 window = qint64(Crossfade::kMixRampWindowSeconds) * rate;
+      const qint64 head_limit = prepared_begin_frame + qMin(qMin(window, head_capacity), new_len);
+      const LoudnessTrace::Quiet head = prepared_trace.quietHead(
+          prepared_begin_frame, crossfade.mixramp_db - resolveReplayGain(prepared_track), head_limit);
+      const bool head_settled = head.kind != LoudnessTrace::Quiet::Unavailable || prepared_decoder_finished ||
+                                !cache.wantsMoreData(prepared_url);
+      if (!head_settled && read_cursor_frame < old_end - plan.frames - rate) {
+        return std::nullopt;
+      }
+      const qint64 old_end_in_file = timeline.segmentBeginInFile(last) + (old_end - old_start);
+      const LoudnessTrace::Quiet tail =
+          current_trace.quietTail(old_end_in_file, crossfade.mixramp_db - timeline.segmentGainDb(last),
+                                  old_end_in_file - qMin(window, old_len));
+      if (head.kind == LoudnessTrace::Quiet::Found && tail.kind == LoudnessTrace::Quiet::Found) {
+        plan.frames = qint64(Crossfade::mixRampOverlapSeconds(head.seconds, tail.seconds) * rate);
+        plan.sum = true;
+      } else if (head.kind != LoudnessTrace::Quiet::Unavailable && tail.kind != LoudnessTrace::Quiet::Unavailable) {
+        plan.frames = 0; // a song never crosses the level: gapless, as in MPD
+      }
+      qCDebug(mpzGapless) << "mixramp head" << head.kind << head.seconds << "tail" << tail.kind << tail.seconds;
+    }
+    plan.frames = qMin(qMin(plan.frames, qMin(old_len, new_len) / 2), qMin(head_capacity, old_end - read_cursor_frame));
+    if (plan.frames < rate / 10) {
+      return none;
+    }
+    return plan;
+  }
+
+  qint64 Engine::fadeStartAbs(int segment) const {
+    if (fade.frames <= 0 || fade.segment != segment + 1 || fade.segment >= timeline.segmentCount()) {
+      return -1;
+    }
+    return timeline.segmentStartAbs(fade.segment) - fade.frames;
+  }
+
+  qint64 Engine::prebufferCapBytes(const QAudioFormat &format) const {
+    const int seconds = qMax(kPrebufferSeconds, crossfade.enabled() ? crossfade.windowSeconds() + kFadeHeadMarginSeconds : 0);
+    return qMin(cache_budget * 15 / 100, format.bytesForDuration(qint64(seconds) * 1000000));
   }
 
   void Engine::performDrainRestart() {
@@ -830,6 +940,7 @@ namespace Playback::Gapless {
     connect(decoder, &TrackDecoder::pcm, this, &Engine::onPcm);
     connect(decoder, &TrackDecoder::finished, this, &Engine::onDecoderFinished);
     connect(decoder, &TrackDecoder::decodeError, this, &Engine::onDecodeError);
+    current_trace = std::move(prepared_trace);
     sink_format = chosen;
     current_url = prepared_url;
     current_track = prepared_track;
@@ -888,10 +999,13 @@ namespace Playback::Gapless {
     prepared_begin_frame = 0;
     prepared_end_frame = -1;
     prepared_total_frames = 0;
+    prepared_cap_bytes = 0;
     prepared_segment_appended = false;
     prepared_append_deferred = false;
     prepared_drain_restart = false;
     prepared_decoder_finished = false;
+    fade = Fade();
+    prepared_trace.reset();
   }
 
   void Engine::setOutputDevice(QByteArray id) {
@@ -1010,6 +1124,9 @@ namespace Playback::Gapless {
       beginOutputRecovery(QStringLiteral("audio output device failed")); // backends that never deliver stateChanged
       return;
     }
+    if (prepared_append_deferred && decoder_finished && crossfade.mixRampEnabled()) {
+      appendPreparedSegment();
+    }
     feedSink();
     applyBackPressure();
     maybeEmitAboutToFinish();
@@ -1076,6 +1193,7 @@ namespace Playback::Gapless {
     }
     qint64 free_bytes = sink->bytesFree();
     QByteArray chunk;
+    QByteArray head;
     while (free_bytes >= bpf) {
       const Timeline::Pos pos = timeline.map(read_cursor_frame);
       if (pos.segment < 0) {
@@ -1090,13 +1208,31 @@ namespace Playback::Gapless {
         }
         want = qMin(want, room);
       }
+      const qint64 fade_start = fadeStartAbs(pos.segment);
+      const bool fading = fade_start >= 0 && read_cursor_frame >= fade_start;
+      if (fade_start >= 0 && !fading) {
+        want = qMin(want, fade_start - read_cursor_frame);
+      }
       chunk.resize(static_cast<int>(want * bpf));
-      const qint64 got = cache.read(timeline.segmentUrl(pos.segment), pos.track_frame, chunk.data(), want);
+      qint64 got = cache.read(timeline.segmentUrl(pos.segment), pos.track_frame, chunk.data(), want);
       if (got <= 0) {
         break;
       }
       // Not current_track: it follows the audible clock, a sink buffer behind.
-      eq.setExtraGainDb(timeline.segmentGainDb(pos.segment));
+      double gain_db = timeline.segmentGainDb(pos.segment);
+      if (fading) {
+        const qint64 offset = read_cursor_frame - fade_start;
+        head.resize(static_cast<int>(got * bpf));
+        got = cache.read(timeline.segmentUrl(fade.segment),
+                         timeline.segmentBeginInFile(fade.segment) - fade.frames + offset, head.data(), got);
+        if (got <= 0) {
+          break;
+        }
+        mixer.mix(chunk.data(), head.constData(), got, sink_format, offset, fade.frames, gain_db,
+                  timeline.segmentGainDb(fade.segment), fade.sum);
+        gain_db = 0.0;
+      }
+      eq.setExtraGainDb(gain_db);
       if (!eq.isPassthrough()) {
         if (read_cursor_frame != last_filtered_frame) {
           eq.reset();
@@ -1217,7 +1353,7 @@ namespace Playback::Gapless {
     if (end < 0 || rate <= 0) {
       return;
     }
-    const qint64 lead = qint64(10) * rate;
+    const qint64 lead = qint64(kAboutToFinishLeadSeconds + crossfade.windowSeconds()) * rate;
     const qint64 start = timeline.segmentStartAbs(current_segment);
     const qint64 threshold = (end - start <= lead) ? start : end - lead;
     if (audibleAbsFrame() >= threshold) {
@@ -1247,6 +1383,7 @@ namespace Playback::Gapless {
       connect(decoder, &TrackDecoder::pcm, this, &Engine::onPcm);
       connect(decoder, &TrackDecoder::finished, this, &Engine::onDecoderFinished);
       connect(decoder, &TrackDecoder::decodeError, this, &Engine::onDecodeError);
+      current_trace = std::move(prepared_trace);
       decoder_finished = prepared_decoder_finished;
       decoder_total_frames = prepared_total_frames;
       current_url = timeline.segmentUrl(next);
@@ -1259,7 +1396,8 @@ namespace Playback::Gapless {
       clearPreparedFlags(); // the prepared segment/decoder/entry are now the current ones
     }
     qCDebug(mpzGapless) << "boundary crossing" << (cross_file ? "cross-file" : "same-file") << boundary_adopt_uid;
-    emit positionChanged(0);
+    const int rate = sink_format.sampleRate();
+    emit positionChanged(rate > 0 ? timeline.segmentLeadIn(next) * 1000 / rate : 0);
     QTimer::singleShot(0, this, [this]() { emit nextRequested(); });
   }
 

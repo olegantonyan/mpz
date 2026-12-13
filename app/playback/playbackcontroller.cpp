@@ -240,6 +240,10 @@ Controller::Controller(const Controls &c, quint32 stream_buffer_size, QByteArray
   void Controller::refreshReplayGain() {
     player().refreshReplayGain();
   }
+
+  void Controller::setCrossfade(const Gapless::Crossfade::Settings &settings) {
+    _player.setCrossfade(settings);
+  }
 #endif
 
   void Controller::on_seek(int position) {
