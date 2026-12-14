@@ -17,7 +17,17 @@ namespace Playback {
     player.setAudioOutput(&audio_output);
     setOutputDevice(output_device_id);
 #endif
-    connect(&player, &QMediaPlayer::positionChanged, this, [=](quint64 pos) {
+    connect(&player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
+      // Some backends reject header-only files without emitting StoppedState.
+      if (status == QMediaPlayer::InvalidMedia && next_after_stop && !has_progress && current_source_url.isLocalFile()) {
+        queueAdvance();
+      }
+    });
+    connect(&player, &QMediaPlayer::positionChanged, this, [=](qint64 position) {
+      const quint64 pos = qMax<qint64>(0, position);
+      if (pos > offset_begin && (offset_end == 0 || offset_end > offset_begin)) {
+        has_progress = true;
+      }
       // pos can lag behind offset_begin briefly after a CUE setSource while seek_to_offset_begin is still
       // resolving; clamp to avoid unsigned underflow that would publish a near-ULLONG_MAX duration to the UI.
       emit positionChanged(pos > offset_begin ? pos - offset_begin : 0);
@@ -30,11 +40,7 @@ namespace Playback {
         next_after_stop = false;
         soft_advance_pending = true;
         emit positionChanged(0);
-        QTimer::singleShot(0, this, [this, generation = track_generation]() {
-          if (generation == track_generation) {
-            emit trackFinished();
-          }
-        });
+        queueAdvance();
       }
     });
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
@@ -46,23 +52,13 @@ namespace Playback {
         case QMediaPlayer::StoppedState:
           if (soft_advance_pending) {
             // Natural EOF right after a soft CUE boundary (last/only track in a file). The boundary already
-            // queued trackFinished, so don't stop and don't re-advance — just consume this one StoppedState.
+            // queued the advance, so just consume this one StoppedState.
             soft_advance_pending = false;
             break;
           }
           emit positionChanged(0);
           if (next_after_stop) {
-            // Defer one tick so the next setSource/play doesn't re-enter QMediaPlayer while it's still inside its own EOF emission.
-            QTimer::singleShot(0, this, [this, generation = track_generation]() {
-              if (generation != track_generation) {
-                return;
-              }
-              if (player.mediaStatus() == QMediaPlayer::EndOfMedia) {
-                emit trackFinished();
-              } else {
-                emit nextRequested();
-              }
-            });
+            queueAdvance();
           } else {
             emitStateChanged(MediaPlayer::StoppedState);
           }
@@ -101,6 +97,21 @@ namespace Playback {
 #ifdef QT6_STREAM_HACKS
     suppress_emit_playing_state = false;
 #endif
+  }
+
+  void MediaPlayer::queueAdvance() {
+    // InvalidMedia and StoppedState can both queue an advance for the same file.
+    const quint64 generation = ++track_generation;
+    QTimer::singleShot(0, this, [this, generation, cue_end = soft_advance_pending, progressed = has_progress]() {
+      if (generation != track_generation) {
+        return;
+      }
+      if (progressed && (cue_end || player.mediaStatus() == QMediaPlayer::EndOfMedia)) {
+        emit trackFinished();
+      } else {
+        emit nextRequested(!progressed);
+      }
+    });
   }
 
   MediaPlayer::State MediaPlayer::state() {
@@ -283,6 +294,7 @@ namespace Playback {
         && state() != MediaPlayer::StoppedState;
 
     if (same_file_cue) {
+      has_progress = false;
       offset_begin = track.begin();
       offset_end = offset_begin + track.duration();
       const quint64 pos = player.position();
@@ -322,6 +334,8 @@ namespace Playback {
         offset_end = offset_begin + track.duration();
       }
     }
+    // Source changes can publish the previous file's position synchronously.
+    has_progress = false;
   }
 #ifdef QT6_STREAM_HACKS
   void MediaPlayer::start_stream() {
@@ -396,6 +410,7 @@ namespace Playback {
     offset_end = 0;
     soft_advance_pending = false;
     current_source_url = QUrl();
+    has_progress = false;
     synthetic_playing_on_play = false;
   }
 

@@ -22,7 +22,7 @@
 #include <QTableView>
 #include <QToolButton>
 #include <QTreeView>
-#ifdef ENABLE_GAPLESS
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
   #include <QMediaDevices>
 #endif
 
@@ -54,8 +54,9 @@ private slots:
   void windowTitleIsElidedForLongTracks();
   void streamBufferDefaultIsPersisted();
   void trayIconStaysOffWhenDisabled();
-#ifdef ENABLE_GAPLESS
   void repeatOneReplaysAnOddLengthFileAndStillAllowsNext();
+#ifndef ENABLE_GAPLESS
+  void repeatOneStopsWhenOnlyCueIsPastEof();
 #endif
 
 private:
@@ -253,11 +254,12 @@ void TestMainWindow::trayIconStaysOffWhenDisabled() {
   QVERIFY(window->findChild<TrayIcon *>() == nullptr);
 }
 
-#ifdef ENABLE_GAPLESS
 void TestMainWindow::repeatOneReplaysAnOddLengthFileAndStillAllowsNext() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
   if (QMediaDevices::defaultAudioOutput().isNull()) {
     QSKIP("Requires an audio output device");
   }
+#endif
 
   // At 44.1 kHz, 19846 frames do not round-trip through whole microseconds.
   constexpr quint32 rate = 44100;
@@ -287,6 +289,29 @@ void TestMainWindow::repeatOneReplaysAnOddLengthFileAndStillAllowsNext() {
   player->controls().next->click();
   QCOMPARE(player->currentTrack().uid(), second.uid());
   player->stop();
+}
+
+#ifndef ENABLE_GAPLESS
+void TestMainWindow::repeatOneStopsWhenOnlyCueIsPastEof() {
+  const QString path = config.path() + "/invalid-cue.wav";
+  QVERIFY(GuiTest::writeSilence(path, 44100));
+  Track track(path, 2000);
+  track.setCue();
+  track.setDuration(500);
+
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *player = window->findChild<Playback::Controller *>();
+  QSignalSpy loaded(playlists, &PlaylistsUi::Controller::loaded);
+  playlists->on_createPlaylistFromTracks({track}, "invalid-cue");
+  QVERIFY(loaded.wait());
+  window->findChild<QComboBox *>("orderComboBox")->setCurrentText("repeat one");
+  player->setVolume(0);
+  QSignalSpy started(player, &Playback::Controller::started);
+  QSignalSpy stopped(player, &Playback::Controller::stopped);
+  emit playlists->doubleclicked(playlists->currentPlaylist());
+  QTRY_VERIFY_WITH_TIMEOUT(!stopped.isEmpty() || started.count() > 1, 5000);
+  QCOMPARE(started.count(), 1);
+  QCOMPARE(stopped.count(), 1);
 }
 #endif
 

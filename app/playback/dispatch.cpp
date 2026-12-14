@@ -96,11 +96,24 @@ namespace Playback {
     return Track();
   }
 
-  void Dispatch::on_nextRequested() {
+  void Dispatch::on_nextRequested(bool no_progress) {
     Track follow = followCursorNext();
     if (follow.uid() != 0) {
+      consecutive_skips = 0;
       playTrack(follow);
       return;
+    }
+
+    if (no_progress) {
+      // Bound automatic retries even when the playlist wraps or shuffles.
+      const auto playlist = playlists->playlistByTrackUid(player_state.playingTrack());
+      ++consecutive_skips;
+      if (!playlist || consecutive_skips >= playlist->tracks().size()) {
+        emit stop();
+        return;
+      }
+    } else {
+      consecutive_skips = 0;
     }
 
     if (pending_next.validFor(player_state.playingTrack())) {
@@ -138,6 +151,7 @@ namespace Playback {
   }
 
   void Dispatch::on_trackFinished() {
+    consecutive_skips = 0;
     if (global_conf.playbackOrder() == "repeat one") {
       const quint64 uid = player_state.playingTrack();
       auto playlist = playlists->playlistByTrackUid(uid);
@@ -179,6 +193,7 @@ namespace Playback {
   }
 
   void Dispatch::on_prevRequested() {
+    consecutive_skips = 0;
     pending_next.clear();
     quint64 current_track_uid = player_state.playingTrack();
     auto current_playlist = playlists->playlistByTrackUid(current_track_uid);
@@ -217,6 +232,7 @@ namespace Playback {
   }
 
   void Dispatch::on_startFromPlaylistRequested(const std::shared_ptr<Playlist::Playlist> plst) {
+    consecutive_skips = 0;
     if (plst != nullptr && !plst->tracks().isEmpty()) {
       Track t = plst->tracks().first();
       playTrack(t);
@@ -269,6 +285,7 @@ namespace Playback {
   }
 
   void Dispatch::on_startRequested() {
+    consecutive_skips = 0;
     quint64 selected_track_uid = player_state.selectedTrack();
     auto selected_playlist = playlists->playlistByTrackUid(selected_track_uid);
     if (selected_playlist == nullptr) {
@@ -290,6 +307,7 @@ namespace Playback {
   }
 
   void Dispatch::on_stopped() {
+    consecutive_skips = 0;
     pending_next.clear();
     player_state.resetPlaying();
   }
