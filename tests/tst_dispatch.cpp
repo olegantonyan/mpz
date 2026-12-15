@@ -39,6 +39,8 @@ private slots:
   void aboutToFinish_prearmsTheNextTrack();
   void aboutToFinish_clearsWhenNoLoopEnds();
   void repeatOne_replaysOnlyOnNaturalEnd();
+  void repeatOne_preservesTheCursorUntilNext();
+  void repeatOne_disablingPreparesAMissedBoundary();
   void noProgress_stopsAfterOneUnsuccessfulPass();
   void playlistContentChanged_dropsAStalePreparedPick();
   void playlistContentChanged_stopsWhenThePlayingTrackIsGone();
@@ -260,6 +262,65 @@ void TestDispatch::repeatOne_replaysOnlyOnNaturalEnd() {
   dispatch->on_trackFinished();
   QCOMPARE(played.count(), 3);
   QCOMPARE(playedTitle(played, 2), QString("three"));
+}
+
+void TestDispatch::repeatOne_preservesTheCursorUntilNext() {
+  global->savePlaybackFollowCursor(true);
+  global->savePlaybackOrder("repeat one");
+  loadPlaylist({"one", "two", "three"});
+  startWith(0);
+  dispatch->state().setSelected(playlist->tracks().at(2).uid());
+  dispatch->state().resetFolowedCursor();
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+
+  for (int i = 0; i < 2; ++i) {
+    dispatch->on_trackFinished();
+    QCOMPARE(played.count(), i + 1);
+    QCOMPARE(playedTitle(played, i), QString("one"));
+    dispatch->on_started(playlist->tracks().first());
+  }
+  dispatch->on_nextRequested();
+  QCOMPARE(played.count(), 3);
+  QCOMPARE(playedTitle(played, 2), QString("three"));
+  dispatch->on_started(playlist->tracks().at(2));
+  QVERIFY(dispatch->state().followedCursor());
+}
+
+void TestDispatch::repeatOne_disablingPreparesAMissedBoundary() {
+  global->savePlaybackOrder("repeat one");
+  loadPlaylist({"one", "two", "three"});
+  startWith(0);
+  QSignalSpy prepared(dispatch.get(), &Playback::Dispatch::prepareNext);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+
+  // Before aboutToFinish there is nothing to restore.
+  global->savePlaybackOrder("sequential");
+  dispatch->on_repeatOneDisabled();
+  QCOMPARE(prepared.count(), 0);
+  global->savePlaybackOrder("repeat one");
+
+  // A replay starts a new pass, so the engine will ask again.
+  dispatch->on_aboutToFinish();
+  dispatch->on_trackFinished();
+  QCOMPARE(played.count(), 1);
+  dispatch->on_started(playlist->tracks().first());
+  global->savePlaybackOrder("sequential");
+  dispatch->on_repeatOneDisabled();
+  QCOMPARE(prepared.count(), 0);
+  global->savePlaybackOrder("repeat one");
+
+  // Resuming after a pause keeps the missed request.
+  dispatch->on_aboutToFinish();
+  QCOMPARE(prepared.count(), 0);
+  dispatch->on_started(playlist->tracks().first());
+  global->savePlaybackOrder("sequential");
+  dispatch->on_repeatOneDisabled();
+  QCOMPARE(prepared.count(), 1);
+  QCOMPARE(prepared.first().first().value<Track>().title(), QString("two"));
+
+  dispatch->on_nextRequested();
+  QCOMPARE(played.count(), 2);
+  QCOMPARE(playedTitle(played, 1), QString("two"));
 }
 
 void TestDispatch::noProgress_stopsAfterOneUnsuccessfulPass() {

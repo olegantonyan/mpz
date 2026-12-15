@@ -22,6 +22,7 @@ namespace Playback {
 
   void Dispatch::playTrack(const Track &t) {
     pending_next.clear();
+    about_to_finish_uid = 0; // a (re)started track gets its own aboutToFinish from the engine
     random_trail.add(t.uid());
     emit play(t);
   }
@@ -171,7 +172,16 @@ namespace Playback {
     emit prepareNext(Track());
   }
 
+  void Dispatch::on_repeatOneDisabled() {
+    const quint64 uid = player_state.playingTrack();
+    if (uid != 0 && about_to_finish_uid == uid) {
+      // the engine signals aboutToFinish once per track and repeat one ignored it: prepare the boundary now
+      on_aboutToFinish();
+    }
+  }
+
   void Dispatch::on_aboutToFinish() {
+    about_to_finish_uid = player_state.playingTrack();
     if (global_conf.playbackOrder() == "repeat one") {
       return;
     }
@@ -302,13 +312,20 @@ namespace Playback {
   }
 
   void Dispatch::on_started(const Track &t) {
+    if (about_to_finish_uid != t.uid()) {
+      about_to_finish_uid = 0;
+    }
+    // started also fires on resume and on a repeat-one replay: only a different track fulfils the cursor
+    if (t.uid() != player_state.playingTrack()) {
+      player_state.setFollowedCursor();
+    }
     player_state.setPlaying(t.uid());
-    player_state.setFollowedCursor();
   }
 
   void Dispatch::on_stopped() {
     consecutive_skips = 0;
     pending_next.clear();
+    about_to_finish_uid = 0;
     player_state.resetPlaying();
   }
 

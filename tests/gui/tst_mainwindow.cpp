@@ -55,7 +55,9 @@ private slots:
   void streamBufferDefaultIsPersisted();
   void trayIconStaysOffWhenDisabled();
   void repeatOneReplaysAnOddLengthFileAndStillAllowsNext();
-#ifndef ENABLE_GAPLESS
+#ifdef ENABLE_GAPLESS
+  void leavingRepeatOneRestoresPreloading();
+#else
   void repeatOneStopsWhenOnlyCueIsPastEof();
 #endif
 
@@ -291,7 +293,45 @@ void TestMainWindow::repeatOneReplaysAnOddLengthFileAndStillAllowsNext() {
   player->stop();
 }
 
-#ifndef ENABLE_GAPLESS
+#ifdef ENABLE_GAPLESS
+void TestMainWindow::leavingRepeatOneRestoresPreloading() {
+  if (QMediaDevices::defaultAudioOutput().isNull()) {
+    QSKIP("Requires an audio output device");
+  }
+
+  const QString path = config.path() + "/preload.wav";
+  QVERIFY(GuiTest::writeSilence(path, 2 * 44100));
+  Track first(path, 0);
+  first.setCue();
+  first.setDuration(1000);
+  Track second(path, 1000);
+  second.setCue();
+  second.setDuration(1000);
+  auto *order = window->findChild<QComboBox *>("orderComboBox");
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *player = window->findChild<Playback::Controller *>();
+  QSignalSpy loaded(playlists, &PlaylistsUi::Controller::loaded);
+  playlists->on_createPlaylistFromTracks({first, second}, "preload");
+  QVERIFY(loaded.wait());
+  order->setCurrentText("repeat one");
+  player->setVolume(0);
+  QSignalSpy near_end(player, &Playback::Controller::aboutToFinish);
+  QSignalSpy next(player, &Playback::Controller::nextRequested);
+  QSignalSpy finished(player, &Playback::Controller::trackFinished);
+  emit playlists->doubleclicked(playlists->currentPlaylist());
+  QTRY_COMPARE_WITH_TIMEOUT(near_end.count(), 1, 5000);
+  player->controls().pause->click();
+  order->setCurrentText("sequential");
+  player->controls().play->click();
+
+  // A prepared boundary advances directly. An unprepared EOF emits trackFinished.
+  QTRY_VERIFY_WITH_TIMEOUT(!next.isEmpty() || !finished.isEmpty(), 3000);
+  QVERIFY(finished.isEmpty());
+  QCOMPARE(next.count(), 1);
+  QCOMPARE(player->currentTrack().uid(), second.uid());
+  player->stop();
+}
+#else
 void TestMainWindow::repeatOneStopsWhenOnlyCueIsPastEof() {
   const QString path = config.path() + "/invalid-cue.wav";
   QVERIFY(GuiTest::writeSilence(path, 44100));

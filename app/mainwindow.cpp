@@ -334,14 +334,14 @@ void MainWindow::setupOrderCombobox() {
 
   connect(ui->orderComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [=](int idx) {
     QString order_name = combobox_item_position.key(idx, "sequential");
-#ifdef ENABLE_MPD_SUPPORT
     const bool was_repeat_one = global_conf.playbackOrder() == "repeat one";
-#endif
     global_conf.savePlaybackOrder(order_name);
     global_conf.sync();
     const bool repeat_one = order_name == "repeat one";
     if (repeat_one) {
       dispatch->on_repeatOneEnabled();
+    } else if (was_repeat_one) {
+      dispatch->on_repeatOneDisabled();
     }
 #if defined(MPRIS_ENABLE)
     if (mpris) {
