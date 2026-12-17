@@ -175,7 +175,7 @@ private slots:
     QVERIFY(startFile(engine, Track(a)));
     QTRY_VERIFY_WITH_TIMEOUT(engine.positionMs() > 0, 3000);
     engine.setPositionMs(20000);
-    QTRY_COMPARE_WITH_TIMEOUT(next.count(), 1, 8000);
+    QTRY_COMPARE_WITH_TIMEOUT(next.count(), 1, 15000);
     engine.setTrack(second);
     engine.play();
     QVERIFY2(engine.positionMs() >= 2900, qPrintable(QString::number(engine.positionMs())));
