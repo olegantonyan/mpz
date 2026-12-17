@@ -18,8 +18,11 @@ namespace Playback {
     setOutputDevice(output_device_id);
 #endif
     connect(&player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
-      // Some backends reject header-only files without emitting StoppedState.
-      if (status == QMediaPlayer::InvalidMedia && next_after_stop && !has_progress && current_source_url.isLocalFile()) {
+      if (!next_after_stop || has_progress || !current_source_url.isLocalFile()) {
+        return;
+      }
+      // FFmpeg can buffer a header-only file without ever reaching StoppedState.
+      if (status == QMediaPlayer::InvalidMedia || (status == QMediaPlayer::BufferedMedia && player.duration() == 0)) {
         queueAdvance();
       }
     });
@@ -109,6 +112,8 @@ namespace Playback {
       if (progressed && (cue_end || player.mediaStatus() == QMediaPlayer::EndOfMedia)) {
         emit trackFinished();
       } else {
+        // A late StoppedState must not skip the same empty file twice.
+        next_after_stop = false;
         emit nextRequested(!progressed);
       }
     });
@@ -183,15 +188,23 @@ namespace Playback {
   }
 
   void Playback::MediaPlayer::seek_to_offset_begin() {
-    QTimer timer;
-    QEventLoop loop;
-    timer.setSingleShot(true);
-    timer.setInterval(1000);
-    connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
-    connect(&player, &QMediaPlayer::seekableChanged, &loop, &QEventLoop::quit);
-    timer.start();
-    loop.exec();
+    if (!player.isSeekable()) {
+      QTimer timer;
+      QEventLoop loop;
+      timer.setSingleShot(true);
+      timer.setInterval(1000);
+      connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+      connect(&player, &QMediaPlayer::seekableChanged, &loop, &QEventLoop::quit);
+      timer.start();
+      loop.exec();
+    }
 
+    // Seeking to EOF can leave FFmpeg playing indefinitely without a first packet.
+    const qint64 duration = player.duration();
+    if (duration > 0 && offset_begin >= static_cast<quint64>(duration)) {
+      queueAdvance();
+      return;
+    }
     if (!player.isSeekable()) {
       qWarning() << "player is not seekable, setting offset begin will probably fail";
     }
@@ -299,7 +312,7 @@ namespace Playback {
       offset_end = offset_begin + track.duration();
       const quint64 pos = player.position();
       if (pos < offset_begin || pos >= offset_end) {
-        player.setPosition(offset_begin);
+        seek_to_offset_begin();
       }
       synthetic_playing_on_play = true;
       return;
