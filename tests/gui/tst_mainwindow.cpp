@@ -5,6 +5,7 @@
 #include "ipc/instance.h"
 #include "mainwindow.h"
 #include "playback/playbackcontroller.h"
+#include "playlist_ui/playlistcontroller.h"
 #include "playlists_ui/playlistscontroller.h"
 #include "shortcuts.h"
 #include "trayicon.h"
@@ -27,6 +28,15 @@
 #endif
 
 namespace {
+  void addPerPlaylistOrderRows() {
+    QTest::addColumn<int>("order");
+    QTest::newRow("use global") << int(Playlist::Playlist::None);
+    QTest::newRow("random") << int(Playlist::Playlist::Random);
+    QTest::newRow("sequential") << int(Playlist::Playlist::Sequential);
+    QTest::newRow("sequential (no loop)") << int(Playlist::Playlist::SequentialNoLoop);
+    QTest::newRow("repeat one") << int(Playlist::Playlist::RepeatOne);
+  }
+
   QPoint checkboxIndicator(QCheckBox *box) {
     QStyleOptionButton opt;
     opt.initFrom(box);
@@ -45,7 +55,11 @@ private slots:
   void buildsWithControlsAndViews();
   void followCursorClickWritesConfig();
   void orderComboBoxKeyboardWritesConfig();
+  void perPlaylistOrderListsEveryOrder();
+  void perPlaylistOrderFollowsTheSelectedPlaylist_data();
   void perPlaylistOrderFollowsTheSelectedPlaylist();
+  void perPlaylistOrderActivationStoresTheOverride_data();
+  void perPlaylistOrderActivationStoresTheOverride();
   void focusShortcutsReachTheThreeViews();
   void volumeShortcutsStepByFiveAndClamp();
   void controlsToolbarIsNamedAndLockable();
@@ -55,8 +69,10 @@ private slots:
   void streamBufferDefaultIsPersisted();
   void trayIconStaysOffWhenDisabled();
   void repeatOneReplaysAnOddLengthFileAndStillAllowsNext();
+  void perPlaylistRepeatOneReplaysAndStillAllowsNext();
 #ifdef ENABLE_GAPLESS
   void leavingRepeatOneRestoresPreloading();
+  void leavingPerPlaylistRepeatOneRestoresPreloading();
 #else
   void repeatOneStopsWhenOnlyCueIsPastEof();
 #endif
@@ -67,7 +83,35 @@ private:
   std::unique_ptr<Config::Local> local;
   std::unique_ptr<IPC::Instance> instance;
   std::unique_ptr<MainWindow> window;
+
+  std::shared_ptr<Playlist::Playlist> createSelectedPlaylist(const QVector<Track> &tracks, const QString &name);
+  void setPerPlaylistOrder(Playlist::Playlist::PlaylistRandom order);
 };
+
+std::shared_ptr<Playlist::Playlist> TestMainWindow::createSelectedPlaylist(const QVector<Track> &tracks, const QString &name) {
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *tracks_view = window->findChild<PlaylistUi::Controller *>();
+  if (playlists == nullptr || tracks_view == nullptr) {
+    return nullptr;
+  }
+  QSignalSpy loaded(playlists, &PlaylistsUi::Controller::loaded);
+  playlists->on_createPlaylistFromTracks(tracks, name);
+  if (!loaded.wait()) {
+    return nullptr;
+  }
+  auto playlist = playlists->currentPlaylist();
+  if (playlist != nullptr) {
+    emit tracks_view->selected(playlist->tracks().first());
+  }
+  return playlist;
+}
+
+void TestMainWindow::setPerPlaylistOrder(Playlist::Playlist::PlaylistRandom order) {
+  auto *combo = window->findChild<QComboBox *>(QStringLiteral("perPlaylistOrdercomboBox"));
+  QVERIFY(combo != nullptr);
+  combo->setCurrentIndex(order);
+  emit combo->activated(order);
+}
 
 void TestMainWindow::initTestCase() {
   QVERIFY(config.init({config.path() + "/library"}));
@@ -131,23 +175,53 @@ void TestMainWindow::orderComboBoxKeyboardWritesConfig() {
   combo->setCurrentIndex(0);
 }
 
-void TestMainWindow::perPlaylistOrderFollowsTheSelectedPlaylist() {
+void TestMainWindow::perPlaylistOrderListsEveryOrder() {
   auto *combo = window->findChild<QComboBox *>(QStringLiteral("perPlaylistOrdercomboBox"));
   QVERIFY(combo != nullptr);
-  QCOMPARE(combo->count(), 4);
-  QCOMPARE(combo->itemText(0), QString("(use global)"));
+  QCOMPARE(combo->count(), 5);
+  QCOMPARE(combo->itemText(Playlist::Playlist::None), QString("(use global)"));
+  QCOMPARE(combo->itemText(Playlist::Playlist::Random), QString("random"));
+  QCOMPARE(combo->itemText(Playlist::Playlist::Sequential), QString("sequential"));
+  QCOMPARE(combo->itemText(Playlist::Playlist::SequentialNoLoop), QString("sequential (no loop)"));
+  QCOMPARE(combo->itemText(Playlist::Playlist::RepeatOne), QString("repeat one"));
+}
 
+void TestMainWindow::perPlaylistOrderFollowsTheSelectedPlaylist_data() {
+  addPerPlaylistOrderRows();
+}
+
+void TestMainWindow::perPlaylistOrderFollowsTheSelectedPlaylist() {
+  QFETCH(int, order);
+  auto *combo = window->findChild<QComboBox *>(QStringLiteral("perPlaylistOrdercomboBox"));
+  QVERIFY(combo != nullptr);
   auto *playlists = window->findChild<PlaylistsUi::Controller *>();
   QVERIFY(playlists != nullptr);
   QSignalSpy created(playlists, &PlaylistsUi::Controller::loaded);
   playlists->on_createPlaylistFromTracks(GuiTest::tracks({"one", "two"}), "ordered");
   QVERIFY(created.wait());
-
   auto playlist = playlists->currentPlaylist();
   QVERIFY(playlist != nullptr);
-  playlist->setRandom(Playlist::Playlist::SequentialNoLoop);
+  combo->setCurrentIndex(order == 0 ? 1 : 0);
+
+  playlist->setRandom(static_cast<Playlist::Playlist::PlaylistRandom>(order));
   playlists->on_jumpTo(playlist);
-  QCOMPARE(combo->currentIndex(), 3);
+
+  QTRY_COMPARE(combo->currentIndex(), order);
+}
+
+void TestMainWindow::perPlaylistOrderActivationStoresTheOverride_data() {
+  addPerPlaylistOrderRows();
+}
+
+void TestMainWindow::perPlaylistOrderActivationStoresTheOverride() {
+  QFETCH(int, order);
+  auto playlist = createSelectedPlaylist(GuiTest::tracks({"one", "two"}), "activated");
+  QVERIFY(playlist != nullptr);
+  playlist->setRandom(order == 0 ? Playlist::Playlist::Random : Playlist::Playlist::None);
+
+  setPerPlaylistOrder(static_cast<Playlist::Playlist::PlaylistRandom>(order));
+
+  QCOMPARE(int(playlist->random()), order);
 }
 
 void TestMainWindow::focusShortcutsReachTheThreeViews() {
@@ -293,6 +367,41 @@ void TestMainWindow::repeatOneReplaysAnOddLengthFileAndStillAllowsNext() {
   player->stop();
 }
 
+void TestMainWindow::perPlaylistRepeatOneReplaysAndStillAllowsNext() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  if (QMediaDevices::defaultAudioOutput().isNull()) {
+    QSKIP("Requires an audio output device");
+  }
+#endif
+
+  constexpr quint32 rate = 44100;
+  const QString path = config.path() + "/per-playlist-repeat.wav";
+  QVERIFY(GuiTest::writeSilence(path, 19846));
+
+  auto *order = window->findChild<QComboBox *>("orderComboBox");
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *player = window->findChild<Playback::Controller *>();
+  const Track first(path, 0, "test", "test", "first", 1, 2000, 450, 1, 0, rate);
+  const Track second(QStringLiteral(AUDIO_FIXTURES_DIR "/silence.flac"), 0,
+                     "test", "test", "second", 2, 2000, 200, 1, 0, rate);
+  order->setCurrentText("sequential");
+  auto playlist = createSelectedPlaylist({first, second}, "per-playlist-repeat-one");
+  QVERIFY(playlist);
+  setPerPlaylistOrder(Playlist::Playlist::RepeatOne);
+  QCOMPARE(playlist->random(), Playlist::Playlist::RepeatOne);
+
+  player->setVolume(0);
+  QSignalSpy started(player, &Playback::Controller::started);
+  emit playlists->doubleclicked(playlist);
+
+  QTRY_VERIFY_WITH_TIMEOUT(started.count() >= 2, 5000);
+  QCOMPARE(started.at(0).first().value<Track>().uid(), first.uid());
+  QCOMPARE(started.at(1).first().value<Track>().uid(), first.uid());
+  player->controls().next->click();
+  QCOMPARE(player->currentTrack().uid(), second.uid());
+  player->stop();
+}
+
 #ifdef ENABLE_GAPLESS
 void TestMainWindow::leavingRepeatOneRestoresPreloading() {
   if (QMediaDevices::defaultAudioOutput().isNull()) {
@@ -325,6 +434,43 @@ void TestMainWindow::leavingRepeatOneRestoresPreloading() {
   player->controls().play->click();
 
   // A prepared boundary advances directly. An unprepared EOF emits trackFinished.
+  QTRY_VERIFY_WITH_TIMEOUT(!next.isEmpty() || !finished.isEmpty(), 3000);
+  QVERIFY(finished.isEmpty());
+  QCOMPARE(next.count(), 1);
+  QCOMPARE(player->currentTrack().uid(), second.uid());
+  player->stop();
+}
+
+void TestMainWindow::leavingPerPlaylistRepeatOneRestoresPreloading() {
+  if (QMediaDevices::defaultAudioOutput().isNull()) {
+    QSKIP("Requires an audio output device");
+  }
+
+  const QString path = config.path() + "/per-playlist-preload.wav";
+  QVERIFY(GuiTest::writeSilence(path, 2 * 44100));
+  Track first(path, 0);
+  first.setCue();
+  first.setDuration(1000);
+  Track second(path, 1000);
+  second.setCue();
+  second.setDuration(1000);
+  auto *order = window->findChild<QComboBox *>("orderComboBox");
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *player = window->findChild<Playback::Controller *>();
+  order->setCurrentText("sequential");
+  auto playlist = createSelectedPlaylist({first, second}, "per-playlist-preload");
+  QVERIFY(playlist);
+  setPerPlaylistOrder(Playlist::Playlist::RepeatOne);
+  player->setVolume(0);
+  QSignalSpy near_end(player, &Playback::Controller::aboutToFinish);
+  QSignalSpy next(player, &Playback::Controller::nextRequested);
+  QSignalSpy finished(player, &Playback::Controller::trackFinished);
+  emit playlists->doubleclicked(playlist);
+  QTRY_COMPARE_WITH_TIMEOUT(near_end.count(), 1, 5000);
+  player->controls().pause->click();
+  setPerPlaylistOrder(Playlist::Playlist::None);
+  player->controls().play->click();
+
   QTRY_VERIFY_WITH_TIMEOUT(!next.isEmpty() || !finished.isEmpty(), 3000);
   QVERIFY(finished.isEmpty());
   QCOMPARE(next.count(), 1);

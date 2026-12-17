@@ -15,6 +15,8 @@ namespace Playback {
   public:
     explicit Dispatch(Config::Global &conf, PlaylistsUi::Controller *playlists_ui);
     PlayerState &state();
+    QString playbackOrder(const std::shared_ptr<Playlist::Playlist> &plst) const;
+    bool repeatOne() const;
 
   signals:
     void play(const Track &track);

@@ -28,6 +28,7 @@ private slots:
   void trackLookupHitAndMiss();
   void removeTrackShrinks();
   void randomRoundTrip();
+  void persistedOrderValuesAreStable();
   void uidNonZeroAndStable();
 };
 
@@ -145,6 +146,16 @@ void TestPlaylist::randomRoundTrip() {
   QCOMPARE(pl.random(), Model::PlaylistRandom::Random);
   pl.setRandom(Model::PlaylistRandom::SequentialNoLoop);
   QCOMPARE(pl.random(), Model::PlaylistRandom::SequentialNoLoop);
+  pl.setRandom(Model::PlaylistRandom::RepeatOne);
+  QCOMPARE(pl.random(), Model::PlaylistRandom::RepeatOne);
+}
+
+void TestPlaylist::persistedOrderValuesAreStable() {
+  QCOMPARE(int(Model::PlaylistRandom::None), 0);
+  QCOMPARE(int(Model::PlaylistRandom::Random), 1);
+  QCOMPARE(int(Model::PlaylistRandom::Sequential), 2);
+  QCOMPARE(int(Model::PlaylistRandom::SequentialNoLoop), 3);
+  QCOMPARE(int(Model::PlaylistRandom::RepeatOne), 4);
 }
 
 void TestPlaylist::uidNonZeroAndStable() {

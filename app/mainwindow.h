@@ -169,6 +169,7 @@ private:
   void setupUiSettings();
   void setupOrderCombobox();
   void setupPerPlaylistOrderCombobox();
+  void applyRepeatOneChange(bool was_repeat_one);
   void setupFollowCursorCheckbox();
   void setupVolumeControl();
   void setupControlsToolBar();

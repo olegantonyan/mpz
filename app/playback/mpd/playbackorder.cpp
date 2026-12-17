@@ -16,9 +16,9 @@ namespace Playback {
       auto playlist = playlists->playlistByTrackUid(track_uid);
 
       // MPD keeps playing the queue even after the stored playlist is removed.
-      const auto order = global_conf.playbackOrder();
-      const bool rng = (playlist && playlist->random() == Playlist::Playlist::Random) || order == "random";
-      const bool norepeat = (playlist && playlist->random() == Playlist::Playlist::SequentialNoLoop) || order == "sequential (no loop)";
+      const auto order = dispatch->playbackOrder(playlist);
+      const bool rng = order == "random";
+      const bool norepeat = order == "sequential (no loop)";
       const bool repeat_one = order == "repeat one";
 
       client.setRepeat(repeat_one || !norepeat);
@@ -44,7 +44,7 @@ namespace Playback {
     }
 
     void PlaybackOrder::onTrackSelected(const Track &track) {
-      if (global_conf.playbackOrder() == "repeat one") {
+      if (dispatch->repeatOne()) {
         return;
       }
       if (global_conf.playbackFollowCursor() && track.isMpd() && dispatch->state().selectedTrack() != dispatch->state().playingTrack()) {

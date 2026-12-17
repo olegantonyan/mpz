@@ -7,6 +7,7 @@
 #include "config/global.h"
 #include "config/local.h"
 #include "modusoperandi.h"
+#include "orderprecedence.h"
 #include "playback/dispatch.h"
 #include "playlists_ui/playlistscontroller.h"
 #include "slidingbanner.h"
@@ -45,6 +46,17 @@ private slots:
   void playlistContentChanged_dropsAStalePreparedPick();
   void playlistContentChanged_stopsWhenThePlayingTrackIsGone();
   void followCursor_jumpsToTheSelectionOnce();
+  void precedence_resolvesTheEffectiveOrder_data();
+  void precedence_resolvesTheEffectiveOrder();
+  void precedence_nextFromTheLastTrack_data();
+  void precedence_nextFromTheLastTrack();
+  void precedence_trackEndOnTheLastTrack_data();
+  void precedence_trackEndOnTheLastTrack();
+  void repeatOne_followsThePlayingPlaylistOverride();
+  void repeatOne_playingPlaylistOverrideBeatsGlobal();
+  void repeatOne_ignoresTheSelectedPlaylistOverride();
+  void noLoop_followsTheSelectedPlaylistOverride();
+  void noLoop_selectedPlaylistOverrideBeatsGlobal();
 
 private:
   QTemporaryDir dir;
@@ -60,6 +72,8 @@ private:
   std::shared_ptr<Playlist::Playlist> playlist;
 
   void loadPlaylist(const QStringList &titles);
+  std::shared_ptr<Playlist::Playlist> createPlaylist(const QStringList &titles, const QString &name);
+  void loadPrecedenceRow(const QStringList &titles);
   void startWith(int index);
 };
 
@@ -94,15 +108,29 @@ void TestDispatch::init() {
 }
 
 void TestDispatch::loadPlaylist(const QStringList &titles) {
+  playlist = createPlaylist(titles, "test");
+  QVERIFY(playlist != nullptr);
+}
+
+std::shared_ptr<Playlist::Playlist> TestDispatch::createPlaylist(const QStringList &titles, const QString &name) {
   QVector<Track> tracks;
   for (const auto &t : titles) {
     tracks << mk(t);
   }
   QSignalSpy created(playlists.get(), &PlaylistsUi::Controller::loaded);
-  playlists->on_createPlaylistFromTracks(tracks, "test");
-  QVERIFY(created.wait());
-  playlist = playlists->currentPlaylist();
-  QVERIFY(playlist != nullptr);
+  playlists->on_createPlaylistFromTracks(tracks, name);
+  if (!created.wait()) {
+    return nullptr;
+  }
+  return playlists->currentPlaylist();
+}
+
+void TestDispatch::loadPrecedenceRow(const QStringList &titles) {
+  QFETCH(QString, global_order);
+  QFETCH(int, playlist_order);
+  global->savePlaybackOrder(global_order);
+  loadPlaylist(titles);
+  playlist->setRandom(static_cast<Playlist::Playlist::PlaylistRandom>(playlist_order));
 }
 
 void TestDispatch::startWith(int index) {
@@ -389,6 +417,197 @@ void TestDispatch::followCursor_jumpsToTheSelectionOnce() {
   dispatch->on_nextRequested();
 
   QCOMPARE(playedTitle(spy), QString("three"));
+}
+
+void TestDispatch::precedence_resolvesTheEffectiveOrder_data() {
+  OrderPrecedence::addRows();
+}
+
+void TestDispatch::precedence_resolvesTheEffectiveOrder() {
+  QFETCH(QString, global_order);
+  QFETCH(QString, effective);
+  loadPrecedenceRow({"one", "two"});
+  startWith(0);
+
+  QCOMPARE(dispatch->playbackOrder(playlist), effective);
+  QCOMPARE(dispatch->playbackOrder(nullptr), global_order);
+  QCOMPARE(dispatch->repeatOne(), effective == "repeat one");
+}
+
+void TestDispatch::precedence_nextFromTheLastTrack_data() {
+  OrderPrecedence::addRows();
+}
+
+void TestDispatch::precedence_nextFromTheLastTrack() {
+  QFETCH(QString, effective);
+  loadPrecedenceRow({"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"});
+  startWith(9);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+  QSignalSpy stopped(dispatch.get(), &Playback::Dispatch::stop);
+
+  for (int i = 0; i < 5; ++i) {
+    dispatch->on_nextRequested();
+  }
+
+  if (effective == "sequential (no loop)") {
+    QCOMPARE(played.count(), 0);
+    QCOMPARE(stopped.count(), 5);
+    return;
+  }
+  QCOMPARE(stopped.count(), 0);
+  QCOMPARE(played.count(), 5);
+  QSet<QString> titles;
+  for (int i = 0; i < played.count(); ++i) {
+    titles << playedTitle(played, i);
+  }
+  if (effective == "random") {
+    QVERIFY(!titles.contains("ten"));
+    QVERIFY2(titles.size() > 1, qPrintable(QStringList(titles.values()).join(", ")));
+  } else {
+    QCOMPARE(titles, QSet<QString>{"one"});
+  }
+}
+
+void TestDispatch::precedence_trackEndOnTheLastTrack_data() {
+  OrderPrecedence::addRows();
+}
+
+void TestDispatch::precedence_trackEndOnTheLastTrack() {
+  QFETCH(QString, effective);
+  loadPrecedenceRow({"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"});
+  startWith(9);
+  QSignalSpy prepared(dispatch.get(), &Playback::Dispatch::prepareNext);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+  QSignalSpy stopped(dispatch.get(), &Playback::Dispatch::stop);
+
+  dispatch->on_aboutToFinish();
+  dispatch->on_trackFinished();
+
+  if (effective == "repeat one") {
+    QCOMPARE(prepared.count(), 0);
+    QCOMPARE(stopped.count(), 0);
+    QCOMPARE(played.count(), 1);
+    QCOMPARE(playedTitle(played), QString("ten"));
+  } else if (effective == "sequential (no loop)") {
+    QCOMPARE(prepared.count(), 1);
+    QVERIFY(!prepared.first().first().value<Track>().isValid());
+    QCOMPARE(played.count(), 0);
+    QCOMPARE(stopped.count(), 1);
+  } else if (effective == "sequential") {
+    QCOMPARE(prepared.count(), 1);
+    QCOMPARE(prepared.first().first().value<Track>().title(), QString("one"));
+    QCOMPARE(stopped.count(), 0);
+    QCOMPARE(played.count(), 1);
+    QCOMPARE(playedTitle(played), QString("one"));
+  } else {
+    QCOMPARE(effective, QString("random"));
+    QCOMPARE(prepared.count(), 1);
+    const QString pick = prepared.first().first().value<Track>().title();
+    QVERIFY(!pick.isEmpty());
+    QVERIFY(pick != QString("ten"));
+    QCOMPARE(stopped.count(), 0);
+    QCOMPARE(played.count(), 1);
+    QCOMPARE(playedTitle(played), pick);
+  }
+}
+
+void TestDispatch::repeatOne_followsThePlayingPlaylistOverride() {
+  global->savePlaybackOrder("sequential");
+  loadPlaylist({"one", "two"});
+  auto other = createPlaylist({"three", "four"}, "other");
+  QVERIFY(other != nullptr);
+  playlist->setRandom(Playlist::Playlist::RepeatOne);
+  other->setRandom(Playlist::Playlist::Sequential);
+  dispatch->on_started(playlist->tracks().at(0));
+  dispatch->state().setSelected(other->tracks().at(0).uid());
+  QSignalSpy prepared(dispatch.get(), &Playback::Dispatch::prepareNext);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+
+  QVERIFY(dispatch->repeatOne());
+  dispatch->on_aboutToFinish();
+  QCOMPARE(prepared.count(), 0);
+  dispatch->on_trackFinished();
+  QCOMPARE(played.count(), 1);
+  QCOMPARE(playedTitle(played), QString("one"));
+}
+
+void TestDispatch::repeatOne_playingPlaylistOverrideBeatsGlobal() {
+  global->savePlaybackOrder("repeat one");
+  loadPlaylist({"one", "two"});
+  auto other = createPlaylist({"three", "four"}, "other");
+  QVERIFY(other != nullptr);
+  playlist->setRandom(Playlist::Playlist::Sequential);
+  dispatch->on_started(playlist->tracks().at(0));
+  dispatch->state().setSelected(other->tracks().at(0).uid());
+  dispatch->state().setFollowedCursor();
+  QSignalSpy prepared(dispatch.get(), &Playback::Dispatch::prepareNext);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+
+  QVERIFY(!dispatch->repeatOne());
+  dispatch->on_aboutToFinish();
+  QCOMPARE(prepared.count(), 1);
+  QCOMPARE(prepared.first().first().value<Track>().title(), QString("two"));
+  dispatch->on_trackFinished();
+  QCOMPARE(played.count(), 1);
+  QCOMPARE(playedTitle(played), QString("two"));
+}
+
+void TestDispatch::repeatOne_ignoresTheSelectedPlaylistOverride() {
+  global->savePlaybackOrder("sequential");
+  loadPlaylist({"one", "two"});
+  auto other = createPlaylist({"three", "four"}, "other");
+  QVERIFY(other != nullptr);
+  other->setRandom(Playlist::Playlist::RepeatOne);
+  dispatch->on_started(playlist->tracks().at(0));
+  dispatch->state().setSelected(other->tracks().at(0).uid());
+  dispatch->state().setFollowedCursor();
+  QSignalSpy prepared(dispatch.get(), &Playback::Dispatch::prepareNext);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+
+  QVERIFY(!dispatch->repeatOne());
+  dispatch->on_aboutToFinish();
+  QCOMPARE(prepared.count(), 1);
+  QCOMPARE(prepared.first().first().value<Track>().title(), QString("two"));
+  dispatch->on_trackFinished();
+  QCOMPARE(played.count(), 1);
+  QCOMPARE(playedTitle(played), QString("two"));
+}
+
+void TestDispatch::noLoop_followsTheSelectedPlaylistOverride() {
+  global->savePlaybackOrder("sequential");
+  loadPlaylist({"one", "two"});
+  auto other = createPlaylist({"three", "four"}, "other");
+  QVERIFY(other != nullptr);
+  other->setRandom(Playlist::Playlist::SequentialNoLoop);
+  dispatch->on_started(playlist->tracks().at(1));
+  dispatch->state().setSelected(other->tracks().at(0).uid());
+  dispatch->state().setFollowedCursor();
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+  QSignalSpy stopped(dispatch.get(), &Playback::Dispatch::stop);
+
+  dispatch->on_nextRequested();
+
+  QCOMPARE(played.count(), 0);
+  QCOMPARE(stopped.count(), 1);
+}
+
+void TestDispatch::noLoop_selectedPlaylistOverrideBeatsGlobal() {
+  global->savePlaybackOrder("sequential (no loop)");
+  loadPlaylist({"one", "two"});
+  auto other = createPlaylist({"three", "four"}, "other");
+  QVERIFY(other != nullptr);
+  other->setRandom(Playlist::Playlist::Sequential);
+  dispatch->on_started(playlist->tracks().at(1));
+  dispatch->state().setSelected(other->tracks().at(0).uid());
+  dispatch->state().setFollowedCursor();
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+  QSignalSpy stopped(dispatch.get(), &Playback::Dispatch::stop);
+
+  dispatch->on_nextRequested();
+
+  QCOMPARE(stopped.count(), 0);
+  QCOMPARE(played.count(), 1);
+  QCOMPARE(playedTitle(played), QString("one"));
 }
 
 QTEST_MAIN(TestDispatch)

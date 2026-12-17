@@ -16,6 +16,8 @@ private slots:
   void playlists_absentNewKeysReadAsEmpty();
   void playlists_unknownKeysDoNotBreakLoading();
   void serialize_omitsEmptyAlbumArtistAndDiscNumber();
+  void playlists_roundTripPlaybackOrderOverride_data();
+  void playlists_roundTripPlaybackOrderOverride();
 
 private:
   QTemporaryDir tempDir;
@@ -161,6 +163,35 @@ void TestLocalConfig::serialize_omitsEmptyAlbumArtistAndDiscNumber() {
   QVERIFY(yaml.contains("track_number"));
   QVERIFY(!yaml.contains("album_artist"));
   QVERIFY(!yaml.contains("disc_number"));
+}
+
+void TestLocalConfig::playlists_roundTripPlaybackOrderOverride_data() {
+  QTest::addColumn<int>("order");
+  QTest::newRow("use global") << int(Playlist::Playlist::None);
+  QTest::newRow("random") << int(Playlist::Playlist::Random);
+  QTest::newRow("sequential") << int(Playlist::Playlist::Sequential);
+  QTest::newRow("sequential (no loop)") << int(Playlist::Playlist::SequentialNoLoop);
+  QTest::newRow("repeat one") << int(Playlist::Playlist::RepeatOne);
+}
+
+void TestLocalConfig::playlists_roundTripPlaybackOrderOverride() {
+  QFETCH(int, order);
+  Track t(QStringLiteral("/music/song.flac"), 0,
+          QStringLiteral("Artist"), QStringLiteral("Album"), QStringLiteral("Title"),
+          3, 2024, 180000, 2, 320, 44100);
+  {
+    Config::Local l;
+    auto list = onePlaylist(t);
+    list.first()->setRandom(static_cast<Playlist::Playlist::PlaylistRandom>(order));
+    QVERIFY(l.savePlaylists(list));
+    QVERIFY(l.sync());
+  }
+
+  QVERIFY(readLocalYaml().contains("playback_order_override: " + QByteArray::number(order)));
+  Config::Local reloaded;
+  const auto playlists = reloaded.playlists();
+  QCOMPARE(playlists.size(), 1);
+  QCOMPARE(int(playlists.first()->random()), order);
 }
 
 QTEST_GUILESS_MAIN(TestLocalConfig)

@@ -13,11 +13,28 @@ namespace Playback {
     return player_state;
   }
 
-  bool Dispatch::isRandomMode(const std::shared_ptr<Playlist::Playlist> &plst) const {
-    if (plst != nullptr && plst->random() == Playlist::Playlist::Random) {
-      return true;
+  QString Dispatch::playbackOrder(const std::shared_ptr<Playlist::Playlist> &plst) const {
+    switch (plst != nullptr ? plst->random() : Playlist::Playlist::None) {
+      case Playlist::Playlist::Random:
+        return "random";
+      case Playlist::Playlist::Sequential:
+        return "sequential";
+      case Playlist::Playlist::SequentialNoLoop:
+        return "sequential (no loop)";
+      case Playlist::Playlist::RepeatOne:
+        return "repeat one";
+      case Playlist::Playlist::None:
+        break;
     }
-    return global_conf.playbackOrder() == "random";
+    return global_conf.playbackOrder();
+  }
+
+  bool Dispatch::repeatOne() const {
+    return playbackOrder(playlists->playlistByTrackUid(player_state.playingTrack())) == "repeat one";
+  }
+
+  bool Dispatch::isRandomMode(const std::shared_ptr<Playlist::Playlist> &plst) const {
+    return playbackOrder(plst) == "random";
   }
 
   void Dispatch::playTrack(const Track &t) {
@@ -69,9 +86,7 @@ namespace Playback {
     int current = current_playlist->trackIndex(current_track_uid);
     auto next = current + 1;
     if (next > current_playlist->tracks().size() - 1) {
-      bool no_loop = (selected_playlist != nullptr && selected_playlist->random() == Playlist::Playlist::SequentialNoLoop) ||
-                     global_conf.playbackOrder() == "sequential (no loop)";
-      if (no_loop) {
+      if (playbackOrder(selected_playlist) == "sequential (no loop)") {
         should_stop = true;
         return Track();
       }
@@ -153,7 +168,7 @@ namespace Playback {
 
   void Dispatch::on_trackFinished() {
     consecutive_skips = 0;
-    if (global_conf.playbackOrder() == "repeat one") {
+    if (repeatOne()) {
       const quint64 uid = player_state.playingTrack();
       auto playlist = playlists->playlistByTrackUid(uid);
       if (playlist != nullptr) {
@@ -182,7 +197,7 @@ namespace Playback {
 
   void Dispatch::on_aboutToFinish() {
     about_to_finish_uid = player_state.playingTrack();
-    if (global_conf.playbackOrder() == "repeat one") {
+    if (repeatOne()) {
       return;
     }
 

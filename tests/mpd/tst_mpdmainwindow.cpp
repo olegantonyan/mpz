@@ -5,6 +5,7 @@
 #include "config/local.h"
 #include "ipc/instance.h"
 #include "mainwindow.h"
+#include "playlist_ui/playlistcontroller.h"
 #include "playlists_ui/playlistscontroller.h"
 
 #include <QComboBox>
@@ -27,6 +28,7 @@ private slots:
   void thePlaylistsViewStartsFromTheServer();
   void aPlaylistCreatedOnTheServerShowsUpInTheList();
   void leavingRepeatOneAfterPlaylistRemovalUpdatesTheQueue();
+  void perPlaylistRepeatOneTogglesSingleImmediately();
 
 private:
   QTreeView *treeView() const;
@@ -137,6 +139,37 @@ void TestMpdMainWindow::leavingRepeatOneAfterPlaylistRemovalUpdatesTheQueue() {
   order->setCurrentText("sequential (no loop)");
   QTRY_VERIFY(server.command("status").contains("single: 0"));
   QTRY_VERIFY(server.command("status").contains("repeat: 0"));
+  QVERIFY(server.command("status").contains("state: play"));
+}
+
+void TestMpdMainWindow::perPlaylistRepeatOneTogglesSingleImmediately() {
+  auto *order = window->findChild<QComboBox *>("orderComboBox");
+  auto *per_playlist = window->findChild<QComboBox *>("perPlaylistOrdercomboBox");
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *tracks_view = window->findChild<PlaylistUi::Controller *>();
+  QVERIFY(order && per_playlist && playlists && tracks_view);
+  server.command("playlistadd per_playlist wav/long_a.wav");
+  QTRY_VERIFY(playlists->playlistByName("per_playlist"));
+  auto playlist = playlists->playlistByName("per_playlist");
+  playlists->on_jumpTo(playlist);
+  QTRY_COMPARE(playlist->tracks().size(), 1);
+  order->setCurrentText("random");
+  emit playlists->doubleclicked(playlist);
+  QTRY_VERIFY(server.command("status").contains("state: play"));
+  QTRY_VERIFY(server.command("status").contains("random: 1"));
+  QTRY_VERIFY(server.command("status").contains("single: 0"));
+  emit tracks_view->selected(playlist->tracks().first());
+
+  per_playlist->setCurrentIndex(Playlist::Playlist::RepeatOne);
+  emit per_playlist->activated(Playlist::Playlist::RepeatOne);
+  QTRY_VERIFY(server.command("status").contains("single: 1"));
+  QTRY_VERIFY(server.command("status").contains("random: 0"));
+  QVERIFY(server.command("status").contains("repeat: 1"));
+
+  per_playlist->setCurrentIndex(Playlist::Playlist::None);
+  emit per_playlist->activated(Playlist::Playlist::None);
+  QTRY_VERIFY(server.command("status").contains("single: 0"));
+  QTRY_VERIFY(server.command("status").contains("random: 1"));
   QVERIFY(server.command("status").contains("state: play"));
 }
 

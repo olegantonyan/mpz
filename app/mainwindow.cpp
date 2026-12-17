@@ -334,15 +334,9 @@ void MainWindow::setupOrderCombobox() {
 
   connect(ui->orderComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [=](int idx) {
     QString order_name = combobox_item_position.key(idx, "sequential");
-    const bool was_repeat_one = global_conf.playbackOrder() == "repeat one";
+    const bool was_repeat_one = dispatch->repeatOne();
     global_conf.savePlaybackOrder(order_name);
     global_conf.sync();
-    const bool repeat_one = order_name == "repeat one";
-    if (repeat_one) {
-      dispatch->on_repeatOneEnabled();
-    } else if (was_repeat_one) {
-      dispatch->on_repeatOneDisabled();
-    }
 #if defined(MPRIS_ENABLE)
     if (mpris) {
       mpris->on_shuffleChanged(order_name == "random");
@@ -351,11 +345,9 @@ void MainWindow::setupOrderCombobox() {
 #ifdef ENABLE_MPD_SUPPORT
     if (mpd_order != nullptr) {
       mpd_order->onOrderChanged();
-      if (repeat_one != was_repeat_one && modus_operandi.get() == ModusOperandi::MODUS_MPD) {
-        mpd_order->updateByTrackUid(player->currentTrack().uid());
-      }
     }
 #endif
+    applyRepeatOneChange(was_repeat_one);
   });
 #if defined(MPRIS_ENABLE)
   if (mpris) {
@@ -369,6 +361,7 @@ void MainWindow::setupPerPlaylistOrderCombobox() {
   ui->perPlaylistOrdercomboBox->addItem(tr("random"));
   ui->perPlaylistOrdercomboBox->addItem(tr("sequential"));
   ui->perPlaylistOrdercomboBox->addItem(tr("sequential (no loop)"));
+  ui->perPlaylistOrdercomboBox->addItem(tr("repeat one"));
   fitComboBoxPopupToContents(ui->perPlaylistOrdercomboBox);
   connect(playlists, &PlaylistsUi::Controller::selected, this, [=](const std::shared_ptr<Playlist::Playlist> playlist) {
     if (playlist != nullptr) {
@@ -378,6 +371,8 @@ void MainWindow::setupPerPlaylistOrderCombobox() {
         ui->perPlaylistOrdercomboBox->setCurrentIndex(2);
       } else if (playlist->random() == Playlist::Playlist::SequentialNoLoop) {
         ui->perPlaylistOrdercomboBox->setCurrentIndex(3);
+      } else if (playlist->random() == Playlist::Playlist::RepeatOne) {
+        ui->perPlaylistOrdercomboBox->setCurrentIndex(4);
       } else if (playlist->random() == Playlist::Playlist::None) {
         ui->perPlaylistOrdercomboBox->setCurrentIndex(0);
       }
@@ -386,6 +381,7 @@ void MainWindow::setupPerPlaylistOrderCombobox() {
   connect(ui->perPlaylistOrdercomboBox, QOverload<int>::of(&QComboBox::activated), this, [=](int idx) {
     auto current_playlist = playlists->playlistByTrackUid(dispatch->state().selectedTrack());
     if (current_playlist != nullptr) {
+      const bool was_repeat_one = dispatch->repeatOne();
       current_playlist->setRandom(static_cast<Playlist::Playlist::PlaylistRandom>(idx));
       playlists->on_playlistChanged(current_playlist);
 #ifdef ENABLE_MPD_SUPPORT
@@ -393,8 +389,26 @@ void MainWindow::setupPerPlaylistOrderCombobox() {
         mpd_order->onOrderChanged();
       }
 #endif
+      applyRepeatOneChange(was_repeat_one);
     }
   });
+}
+
+void MainWindow::applyRepeatOneChange(bool was_repeat_one) {
+  const bool repeat_one = dispatch->repeatOne();
+  if (repeat_one == was_repeat_one) {
+    return;
+  }
+  if (repeat_one) {
+    dispatch->on_repeatOneEnabled();
+  } else {
+    dispatch->on_repeatOneDisabled();
+  }
+#ifdef ENABLE_MPD_SUPPORT
+  if (mpd_order != nullptr && modus_operandi.get() == ModusOperandi::MODUS_MPD) {
+    mpd_order->updateByTrackUid(player->currentTrack().uid());
+  }
+#endif
 }
 
 #if defined(MPRIS_ENABLE)
