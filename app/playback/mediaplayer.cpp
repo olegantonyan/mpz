@@ -17,7 +17,20 @@ namespace Playback {
     player.setAudioOutput(&audio_output);
     setOutputDevice(output_device_id);
 #endif
-    connect(&player, &QMediaPlayer::positionChanged, this, [=](quint64 pos) {
+    connect(&player, &QMediaPlayer::mediaStatusChanged, this, [this](QMediaPlayer::MediaStatus status) {
+      if (!next_after_stop || has_progress || !current_source_url.isLocalFile()) {
+        return;
+      }
+      // FFmpeg can buffer a header-only file without ever reaching StoppedState.
+      if (status == QMediaPlayer::InvalidMedia || (status == QMediaPlayer::BufferedMedia && player.duration() == 0)) {
+        queueAdvance();
+      }
+    });
+    connect(&player, &QMediaPlayer::positionChanged, this, [=](qint64 position) {
+      const quint64 pos = qMax<qint64>(0, position);
+      if (pos > offset_begin && (offset_end == 0 || offset_end > offset_begin)) {
+        has_progress = true;
+      }
       // pos can lag behind offset_begin briefly after a CUE setSource while seek_to_offset_begin is still
       // resolving; clamp to avoid unsigned underflow that would publish a near-ULLONG_MAX duration to the UI.
       emit positionChanged(pos > offset_begin ? pos - offset_begin : 0);
@@ -30,7 +43,7 @@ namespace Playback {
         next_after_stop = false;
         soft_advance_pending = true;
         emit positionChanged(0);
-        QTimer::singleShot(0, this, [this]() { emit nextRequested(); });
+        queueAdvance();
       }
     });
 #if (QT_VERSION >= QT_VERSION_CHECK(6, 0, 0))
@@ -42,14 +55,13 @@ namespace Playback {
         case QMediaPlayer::StoppedState:
           if (soft_advance_pending) {
             // Natural EOF right after a soft CUE boundary (last/only track in a file). The boundary already
-            // queued nextRequested, so don't stop and don't re-advance — just consume this one StoppedState.
+            // queued the advance, so just consume this one StoppedState.
             soft_advance_pending = false;
             break;
           }
           emit positionChanged(0);
           if (next_after_stop) {
-            // Defer one tick so the next setSource/play doesn't re-enter QMediaPlayer while it's still inside its own EOF emission.
-            QTimer::singleShot(0, this, [this]() { emit nextRequested(); });
+            queueAdvance();
           } else {
             emitStateChanged(MediaPlayer::StoppedState);
           }
@@ -88,6 +100,23 @@ namespace Playback {
 #ifdef QT6_STREAM_HACKS
     suppress_emit_playing_state = false;
 #endif
+  }
+
+  void MediaPlayer::queueAdvance() {
+    // InvalidMedia and StoppedState can both queue an advance for the same file.
+    const quint64 generation = ++track_generation;
+    QTimer::singleShot(0, this, [this, generation, cue_end = soft_advance_pending, progressed = has_progress]() {
+      if (generation != track_generation) {
+        return;
+      }
+      if (progressed && (cue_end || player.mediaStatus() == QMediaPlayer::EndOfMedia)) {
+        emit trackFinished();
+      } else {
+        // A late StoppedState must not skip the same empty file twice.
+        next_after_stop = false;
+        emit nextRequested(!progressed);
+      }
+    });
   }
 
   MediaPlayer::State MediaPlayer::state() {
@@ -159,15 +188,23 @@ namespace Playback {
   }
 
   void Playback::MediaPlayer::seek_to_offset_begin() {
-    QTimer timer;
-    QEventLoop loop;
-    timer.setSingleShot(true);
-    timer.setInterval(1000);
-    connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
-    connect(&player, &QMediaPlayer::seekableChanged, &loop, &QEventLoop::quit);
-    timer.start();
-    loop.exec();
+    if (!player.isSeekable()) {
+      QTimer timer;
+      QEventLoop loop;
+      timer.setSingleShot(true);
+      timer.setInterval(1000);
+      connect(&timer, &QTimer::timeout, &loop, &QEventLoop::quit);
+      connect(&player, &QMediaPlayer::seekableChanged, &loop, &QEventLoop::quit);
+      timer.start();
+      loop.exec();
+    }
 
+    // Seeking to EOF can leave FFmpeg playing indefinitely without a first packet.
+    const qint64 duration = player.duration();
+    if (duration > 0 && offset_begin >= static_cast<quint64>(duration)) {
+      queueAdvance();
+      return;
+    }
     if (!player.isSeekable()) {
       qWarning() << "player is not seekable, setting offset begin will probably fail";
     }
@@ -210,10 +247,11 @@ namespace Playback {
   }
 
   void MediaPlayer::stop() {
+    ++track_generation;
     next_after_stop = false;
     synthetic_playing_on_play = false;
     soft_advance_pending = false; // honor an explicit stop even if it lands right after a soft boundary
-    // Sequential-no-loop EOF: lambda emitted nextRequested, Dispatch routed stop back here; player.stop() is a no-op so synthesise the transition.
+    // At EOF player.stop() is a no-op, so synthesise the transition when Dispatch stops playback.
     const bool already_stopped = state() == MediaPlayer::StoppedState;
 #ifdef QT6_STREAM_HACKS
     cancel_stream_wait();
@@ -226,12 +264,14 @@ namespace Playback {
   }
 
   void MediaPlayer::next() {
+    ++track_generation;
     next_after_stop = false;
     soft_advance_pending = false;
     emit nextRequested();
   }
 
   void MediaPlayer::prev() {
+    ++track_generation;
     next_after_stop = false;
     soft_advance_pending = false;
     emit prevRequested();
@@ -252,6 +292,8 @@ namespace Playback {
   }
 
   void MediaPlayer::setTrack(const Track &track) {
+    ++track_generation;
+    soft_advance_pending = false;
     // A source swap is a deliberate action, never a real EOF. Clear the flag before any setSource so the resulting StoppedState
     // doesn't schedule a spurious nextRequested (e.g. double-clicking a playlist would otherwise skip to the 2nd track).
     next_after_stop = false;
@@ -265,11 +307,12 @@ namespace Playback {
         && state() != MediaPlayer::StoppedState;
 
     if (same_file_cue) {
+      has_progress = false;
       offset_begin = track.begin();
       offset_end = offset_begin + track.duration();
       const quint64 pos = player.position();
       if (pos < offset_begin || pos >= offset_end) {
-        player.setPosition(offset_begin);
+        seek_to_offset_begin();
       }
       synthetic_playing_on_play = true;
       return;
@@ -304,6 +347,8 @@ namespace Playback {
         offset_end = offset_begin + track.duration();
       }
     }
+    // Source changes can publish the previous file's position synchronously.
+    has_progress = false;
   }
 #ifdef QT6_STREAM_HACKS
   void MediaPlayer::start_stream() {
@@ -364,6 +409,7 @@ namespace Playback {
   }
 #endif
   void MediaPlayer::clearTrack() {
+    ++track_generation;
     next_after_stop = false;
 #ifdef QT6_STREAM_HACKS
     cancel_stream_wait();
@@ -377,6 +423,7 @@ namespace Playback {
     offset_end = 0;
     soft_advance_pending = false;
     current_source_url = QUrl();
+    has_progress = false;
     synthetic_playing_on_play = false;
   }
 

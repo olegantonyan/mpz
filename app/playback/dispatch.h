@@ -25,7 +25,10 @@ namespace Playback {
     void noTrackToStart();
 
   public slots:
-    void on_nextRequested();
+    void on_nextRequested(bool no_progress = false);
+    void on_trackFinished();
+    void on_repeatOneEnabled();
+    void on_repeatOneDisabled();
     void on_aboutToFinish();
     void on_prevRequested();
     void on_startRequested();
@@ -46,6 +49,8 @@ namespace Playback {
     PlaylistsUi::Controller *playlists;
     RandomTrail random_trail;
     PendingNext pending_next;
+    int consecutive_skips = 0;
+    quint64 about_to_finish_uid = 0; // playing track whose aboutToFinish was already received
     bool pending_random_mode = false; // random-mode flag captured when the pending pick was pre-committed
   };
 }

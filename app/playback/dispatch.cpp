@@ -22,6 +22,7 @@ namespace Playback {
 
   void Dispatch::playTrack(const Track &t) {
     pending_next.clear();
+    about_to_finish_uid = 0; // a (re)started track gets its own aboutToFinish from the engine
     random_trail.add(t.uid());
     emit play(t);
   }
@@ -96,11 +97,24 @@ namespace Playback {
     return Track();
   }
 
-  void Dispatch::on_nextRequested() {
+  void Dispatch::on_nextRequested(bool no_progress) {
     Track follow = followCursorNext();
     if (follow.uid() != 0) {
+      consecutive_skips = 0;
       playTrack(follow);
       return;
+    }
+
+    if (no_progress) {
+      // Bound automatic retries even when the playlist wraps or shuffles.
+      const auto playlist = playlists->playlistByTrackUid(player_state.playingTrack());
+      ++consecutive_skips;
+      if (!playlist || consecutive_skips >= playlist->tracks().size()) {
+        emit stop();
+        return;
+      }
+    } else {
+      consecutive_skips = 0;
     }
 
     if (pending_next.validFor(player_state.playingTrack())) {
@@ -137,7 +151,41 @@ namespace Playback {
     playTrack(t);
   }
 
+  void Dispatch::on_trackFinished() {
+    consecutive_skips = 0;
+    if (global_conf.playbackOrder() == "repeat one") {
+      const quint64 uid = player_state.playingTrack();
+      auto playlist = playlists->playlistByTrackUid(uid);
+      if (playlist != nullptr) {
+        const Track track = playlist->trackBy(uid);
+        if (track.uid() != 0 && !track.isStream()) {
+          playTrack(track);
+          return;
+        }
+      }
+    }
+    on_nextRequested();
+  }
+
+  void Dispatch::on_repeatOneEnabled() {
+    pending_next.clear();
+    emit prepareNext(Track());
+  }
+
+  void Dispatch::on_repeatOneDisabled() {
+    const quint64 uid = player_state.playingTrack();
+    if (uid != 0 && about_to_finish_uid == uid) {
+      // the engine signals aboutToFinish once per track and repeat one ignored it: prepare the boundary now
+      on_aboutToFinish();
+    }
+  }
+
   void Dispatch::on_aboutToFinish() {
+    about_to_finish_uid = player_state.playingTrack();
+    if (global_conf.playbackOrder() == "repeat one") {
+      return;
+    }
+
     Track candidate = followCursorNext();
     bool ok = candidate.uid() != 0;
     bool should_stop = false;
@@ -155,6 +203,7 @@ namespace Playback {
   }
 
   void Dispatch::on_prevRequested() {
+    consecutive_skips = 0;
     pending_next.clear();
     quint64 current_track_uid = player_state.playingTrack();
     auto current_playlist = playlists->playlistByTrackUid(current_track_uid);
@@ -193,6 +242,7 @@ namespace Playback {
   }
 
   void Dispatch::on_startFromPlaylistRequested(const std::shared_ptr<Playlist::Playlist> plst) {
+    consecutive_skips = 0;
     if (plst != nullptr && !plst->tracks().isEmpty()) {
       Track t = plst->tracks().first();
       playTrack(t);
@@ -245,6 +295,7 @@ namespace Playback {
   }
 
   void Dispatch::on_startRequested() {
+    consecutive_skips = 0;
     quint64 selected_track_uid = player_state.selectedTrack();
     auto selected_playlist = playlists->playlistByTrackUid(selected_track_uid);
     if (selected_playlist == nullptr) {
@@ -261,12 +312,20 @@ namespace Playback {
   }
 
   void Dispatch::on_started(const Track &t) {
+    if (about_to_finish_uid != t.uid()) {
+      about_to_finish_uid = 0;
+    }
+    // started also fires on resume and on a repeat-one replay: only a different track fulfils the cursor
+    if (t.uid() != player_state.playingTrack()) {
+      player_state.setFollowedCursor();
+    }
     player_state.setPlaying(t.uid());
-    player_state.setFollowedCursor();
   }
 
   void Dispatch::on_stopped() {
+    consecutive_skips = 0;
     pending_next.clear();
+    about_to_finish_uid = 0;
     player_state.resetPlaying();
   }
 

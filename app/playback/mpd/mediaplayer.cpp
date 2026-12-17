@@ -11,17 +11,20 @@ namespace Playback {
       connect(&client, &MpdClient::Client::connected, this, [=] {
         auto status = client.status();
         auto st = stateByStatus(status);
+        last_status = status;
+        seeking_to_start = false;
         if (st != StoppedState) {
-          progress_timer.start();
-          elapsed_clock.restart();
-          auto this_song = client.currentSong();
-          if (!this_song.filepath.isEmpty()) {
-            emit trackChanged(this_song.filepath);
+          if (st == PlayingState) {
+            progress_timer.start();
+            elapsed_clock.start();
+          }
+          last_song = client.currentSong();
+          if (!last_song.filepath.isEmpty()) {
+            emit trackChanged(last_song.filepath);
           }
           emit stateChanged(st);
           updateProgressNow();
         }
-        last_status = status;
       });
     }
 
@@ -77,7 +80,9 @@ namespace Playback {
     }
 
     void MediaPlayer::setPosition(qint64 position) {
-      client.setPosition(position / 1000);
+      const int seconds = position / 1000;
+      seeking_to_start = seconds == 0;
+      client.setPosition(seconds);
     }
 
     void MediaPlayer::setVolume(int volume) {
@@ -120,34 +125,42 @@ namespace Playback {
     void MediaPlayer::on_playerStateChanged() {
       auto status = client.status();
       auto st = stateByStatus(status);
+      const auto previous = last_status;
+      last_status = status;
+      const bool sought_to_start = seeking_to_start;
+      seeking_to_start = false;
       if (st == PlayingState) {
+        const bool same_song = previous.state == status.state && previous.songId == status.songId;
+        // MPD's last player event may have been at the start of the previous pass.
+        const qint64 previous_ms = previous.elapsedMs + (elapsed_clock.isValid() ? elapsed_clock.elapsed() : 0);
+        const bool near_end = previous_ms >= qint64(status.totalTime) * 1000 - 1000;
+        const bool restarted = status.repeat && status.single == MpdClient::Status::SingleOn &&
+                               !sought_to_start && near_end && status.elapsedMs < 1000 &&
+                               previous_ms > status.elapsedMs;
+        elapsed_clock.start();
         if (current_track.isStream()) {
           emit streamMetaChanged(StreamMetaData(client.currentSong().title));
         }
-        if (status.state == last_status.state && status.songId == last_status.songId && status.elapsedMs != last_status.elapsedMs) {
-          // seeked
-        } else {
+        if (!same_song || restarted) {
           auto this_song = client.currentSong();
           if (this_song.id != last_song.id && this_song.filepath != last_song.filepath) {
             emit trackChanged(this_song.filepath);
           }
           last_song = this_song;
           progress_timer.start();
-          elapsed_clock.restart();
           emit stateChanged(st);
           emit audioFormatUpdated(status.audioFormat.sampleRate, status.audioFormat.channels, status.audioFormat.bits);
         }
+        updateProgressNow();
       } else  {
         progress_timer.stop();
         emit stateChanged(st);
       }
-
-      last_status = status;
     }
 
     void MediaPlayer::updateProgressNow() {
-      int extra = elapsed_clock.elapsed();
-      int pos = last_status.elapsedMs + extra;
+      const qint64 extra = progress_timer.isActive() ? elapsed_clock.elapsed() : 0;
+      const qint64 pos = last_status.elapsedMs + extra;
       emit positionChanged(pos);
       emit durationChanged(last_status.totalTime * 1000);
     }

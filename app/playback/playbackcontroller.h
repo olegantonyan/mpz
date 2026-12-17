@@ -48,7 +48,8 @@ namespace Playback {
     void paused(const Track &track);
     void progress(const Track &track, int current_seconds);
     void prevRequested();
-    void nextRequested();
+    void nextRequested(bool no_progress = false);
+    void trackFinished();
     void startRequested();
     void volumeChanged(int value);
     void seeked(int value);

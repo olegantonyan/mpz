@@ -1,5 +1,6 @@
 #include "playback/gapless/engine.h"
 
+#include "fixture.h"
 #include <QDataStream>
 #include <QtMath>
 #include <QFile>
@@ -69,14 +70,15 @@ private slots:
     QVERIFY(dir.isValid());
     album = dir.filePath("album.wav");
     single = dir.filePath("single.wav");
-    QVERIFY(writeSilence(album, 60 * 44100));
+    QVERIFY(GuiTest::writeSilence(album, 60 * 44100));
     // 19846 frames at 44100 Hz cannot round-trip through whole microseconds.
-    QVERIFY(writeSilence(single, 19846));
+    QVERIFY(GuiTest::writeSilence(single, 19846));
   }
 
   void sequentialCueThenAnotherFile() {
     Engine engine(32 * 1024 * 1024, 0);
     QSignalSpy next(&engine, &Engine::nextRequested);
+    QSignalSpy finished(&engine, &Engine::trackFinished);
     QSignalSpy errors(&engine, &Engine::error);
     const auto first = cue(album, 100, 600);
     const auto second = cue(album, 700, 600);
@@ -97,7 +99,8 @@ private slots:
       QTRY_VERIFY_WITH_TIMEOUT(engine.positionMs() >= 100, 1500);
       QCOMPARE(next.count(), advances);
     }
-    QTRY_COMPARE_WITH_TIMEOUT(next.count(), 3, 3000);
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 3000);
+    QCOMPARE(next.count(), 2);
     QVERIFY(successors.isEmpty());
     QVERIFY(errors.isEmpty());
     engine.stop();
@@ -107,6 +110,7 @@ private slots:
     // Bound the cache so decoding pauses well before the end of the album.
     Engine engine(2 * 1024 * 1024, 0);
     QSignalSpy next(&engine, &Engine::nextRequested);
+    QSignalSpy finished(&engine, &Engine::trackFinished);
     QSignalSpy errors(&engine, &Engine::error);
     const Track track = cue(album, 100, 451);
     const Track removed = cue(album, 551, 400);
@@ -124,12 +128,13 @@ private slots:
     QTRY_COMPARE_WITH_TIMEOUT(next.count(), 1, 3000);
     engine.setTrack(track);
     engine.play();
-    QTRY_COMPARE_WITH_TIMEOUT(next.count(), 2, 3000);
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 3000);
     engine.setTrack(track);
     engine.play();
     QVERIFY(engine.positionMs() < 100);
     QTRY_VERIFY_WITH_TIMEOUT(engine.positionMs() >= 100, 3000);
-    QTRY_COMPARE_WITH_TIMEOUT(next.count(), 3, 3000);
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 3000);
+    QCOMPARE(next.count(), 1);
     QVERIFY(errors.isEmpty());
     engine.stop();
   }
@@ -137,6 +142,7 @@ private slots:
   void stopAtEndCancelsQueuedAdvance() {
     Engine engine(256 * 1024, 0);
     QSignalSpy next(&engine, &Engine::nextRequested);
+    QSignalSpy finished(&engine, &Engine::trackFinished);
     QSignalSpy errors(&engine, &Engine::error);
     connect(&engine, &Engine::positionChanged, this, [&](qint64 ms) {
       if (ms == 0 && engine.positionMs() >= 400) {
@@ -144,11 +150,12 @@ private slots:
       }
     });
     const QString exact = dir.filePath("exact.wav");
-    QVERIFY(writeSilence(exact, 22050));
+    QVERIFY(GuiTest::writeSilence(exact, 22050));
     QVERIFY(startFile(engine, Track(exact)));
     QTRY_COMPARE_WITH_TIMEOUT(engine.state(), Playback::MediaPlayer::StoppedState, 3000);
     QCoreApplication::processEvents();
     QVERIFY(next.isEmpty());
+    QVERIFY(finished.isEmpty());
     QVERIFY(errors.isEmpty());
   }
 
@@ -206,9 +213,11 @@ private slots:
   void oddLengthFileDrains() {
     Engine engine(256 * 1024, 0);
     QSignalSpy next(&engine, &Engine::nextRequested);
+    QSignalSpy finished(&engine, &Engine::trackFinished);
     QSignalSpy errors(&engine, &Engine::error);
     QVERIFY(startFile(engine, Track(single)));
-    QTRY_COMPARE_WITH_TIMEOUT(next.count(), 1, 3000);
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 3000);
+    QVERIFY(next.isEmpty());
     QVERIFY(qAbs(engine.positionMs() - 450) <= 1);
     QVERIFY(errors.isEmpty());
     engine.stop();

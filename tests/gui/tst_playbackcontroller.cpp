@@ -11,6 +11,7 @@
 #endif
 
 #include <QAction>
+#include <QFileInfo>
 #include <QLabel>
 #include <QMainWindow>
 #include <QToolButton>
@@ -18,7 +19,6 @@
 
 #include <limits>
 
-// Signal and state plumbing only: nothing here decodes audio.
 class TestPlaybackController : public QObject {
   Q_OBJECT
 
@@ -26,6 +26,10 @@ private slots:
   void initTestCase();
   void cleanupTestCase();
   void startsStoppedWithNoTrack();
+  void cueReplayThenSourceChangeReportsStopped();
+  void cuePastEofSkipsWithoutReusingPreviousProgress();
+  void headerOnlyWavSkipsWithoutFinishing();
+  void zeroLengthCueDoesNotFinishAtItsStart();
   void volumeIsClampedAndEchoed();
   void seekbarMaximumFollowsTheTrackKind();
   void seekIsIgnoredWhileStopped();
@@ -97,6 +101,98 @@ void TestPlaybackController::startsStoppedWithNoTrack() {
   QVERIFY(player->isStopped());
   QVERIFY(!player->currentTrack().isValid());
   QCOMPARE(player->controls().play, &play_button);
+}
+
+void TestPlaybackController::cueReplayThenSourceChangeReportsStopped() {
+  const QString first = config.path() + "/cue.wav";
+  const QString second = config.path() + "/next.wav";
+  QVERIFY(GuiTest::writeSilence(first, 4 * 44100));
+  QVERIFY(QFile::copy(first, second));
+
+  Track cue(first, 0);
+  cue.setCue();
+  cue.setDuration(800); // The soft boundary precedes the file's physical EOF.
+  Playback::MediaPlayer backend(262144, QByteArray());
+  backend.setVolume(0);
+  QSignalSpy finished(&backend, &Playback::MediaPlayer::trackFinished);
+  QSignalSpy errors(&backend, &Playback::MediaPlayer::error);
+  backend.setTrack(cue);
+  backend.play();
+  QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+  backend.setTrack(cue);
+  backend.play();
+  QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 2, 5000);
+
+  int stops = 0;
+  connect(&backend, &Playback::MediaPlayer::stateChanged, this, [&](Playback::MediaPlayer::State state) {
+    if (state == Playback::MediaPlayer::StoppedState) {
+      ++stops;
+    }
+  });
+  backend.setTrack(Track(second));
+  QTRY_COMPARE_WITH_TIMEOUT(stops, 1, 3000);
+  backend.play();
+  QTRY_VERIFY_WITH_TIMEOUT(backend.position() >= 100, 3000);
+  QVERIFY(errors.isEmpty());
+}
+
+void TestPlaybackController::cuePastEofSkipsWithoutReusingPreviousProgress() {
+  const QString path = config.path() + "/short.wav";
+  QVERIFY(GuiTest::writeSilence(path, 44100));
+  Playback::MediaPlayer backend(262144, QByteArray());
+  backend.setVolume(0);
+  QSignalSpy finished(&backend, &Playback::MediaPlayer::trackFinished);
+  QSignalSpy next(&backend, &Playback::MediaPlayer::nextRequested);
+
+  backend.setTrack(Track(path));
+  backend.play();
+  QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 5000);
+
+  Track beyond(path, 2000);
+  beyond.setCue();
+  beyond.setDuration(500);
+  backend.setTrack(beyond);
+  backend.play();
+  QTRY_VERIFY_WITH_TIMEOUT(!next.isEmpty() || finished.count() > 1, 5000);
+  QCOMPARE(finished.count(), 1);
+  QCOMPARE(next.count(), 1);
+  QVERIFY(next.first().first().toBool());
+}
+
+void TestPlaybackController::headerOnlyWavSkipsWithoutFinishing() {
+  const QString path = config.path() + "/header-only.wav";
+  QVERIFY(GuiTest::writeSilence(path, 0));
+  QCOMPARE(QFileInfo(path).size(), qint64(44));
+
+  Playback::MediaPlayer backend(262144, QByteArray());
+  backend.setVolume(0);
+  QSignalSpy finished(&backend, &Playback::MediaPlayer::trackFinished);
+  QSignalSpy next(&backend, &Playback::MediaPlayer::nextRequested);
+  backend.setTrack(Track(path));
+  backend.play();
+
+  QTRY_VERIFY_WITH_TIMEOUT(!next.isEmpty() || !finished.isEmpty(), 5000);
+  QVERIFY(finished.isEmpty());
+  QCOMPARE(next.count(), 1);
+  QVERIFY(next.first().first().toBool());
+}
+
+void TestPlaybackController::zeroLengthCueDoesNotFinishAtItsStart() {
+  const QString path = config.path() + "/zero-cue.wav";
+  QVERIFY(GuiTest::writeSilence(path, 4 * 44100));
+  Track cue(path, 1000);
+  cue.setCue();
+  cue.setDuration(0);
+  Playback::MediaPlayer backend(262144, QByteArray());
+  backend.setVolume(0);
+  QSignalSpy finished(&backend, &Playback::MediaPlayer::trackFinished);
+  QSignalSpy next(&backend, &Playback::MediaPlayer::nextRequested);
+  backend.setTrack(cue);
+  backend.play();
+  QTRY_VERIFY_WITH_TIMEOUT(!next.isEmpty() || !finished.isEmpty(), 5000);
+  QVERIFY(finished.isEmpty());
+  QCOMPARE(next.count(), 1);
+  QVERIFY(next.first().first().toBool());
 }
 
 void TestPlaybackController::volumeIsClampedAndEchoed() {

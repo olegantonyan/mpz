@@ -29,6 +29,9 @@ private slots:
   void positionFollowsTheServerElapsed();
   void positionChangedIsEmittedWhilePlaying();
   void setPositionSeeksInSeconds();
+  void nextAdvancesAndWrapsWithRepeatOne();
+  void repeatOneRestartsTheProgressClock();
+  void seekingBackResetsTheProgressClock();
   void volumeMirrorsTheServerVolume();
   void trackChangedIsEmittedWhenTheServerSwitchesSong();
   void audioFormatUpdatedCarriesTheServerFormat();
@@ -159,6 +162,59 @@ void TestMpdPlayer::setPositionSeeksInSeconds() {
 
   QTRY_VERIFY(client->status().elapsedMs >= 12000);
   QVERIFY(client->status().elapsedMs < 18000);
+}
+
+void TestMpdPlayer::nextAdvancesAndWrapsWithRepeatOne() {
+  client->setRepeat(true);
+  client->setSingle(true);
+  player->setTrack(playlistTracks().at(0));
+  player->play();
+  QTRY_COMPARE(client->status().songPos, 0);
+  const auto version = client->status().queueVersion;
+
+  player->next();
+  QTRY_COMPARE(client->status().songPos, 1);
+  player->next();
+  QTRY_COMPARE(client->status().songPos, 0);
+  QCOMPARE(client->status().queueVersion, version);
+  QCOMPARE(client->status().single, MpdClient::Status::SingleOn);
+  QVERIFY(client->status().repeat);
+}
+
+void TestMpdPlayer::repeatOneRestartsTheProgressClock() {
+  client->setRepeat(true);
+  client->setSingle(true);
+  player->setTrack(playlistTracks().at(0));
+  QSignalSpy position(player.get(), &Playback::MediaPlayer::positionChanged);
+  player->play();
+  QTRY_VERIFY(!position.isEmpty());
+  const auto id = client->status().songId;
+  player->setPosition(28000);
+  QTRY_VERIFY(position.last().first().toLongLong() >= 28000);
+  QSignalSpy states(player.get(), &Playback::MediaPlayer::stateChanged);
+
+  QTRY_VERIFY_WITH_TIMEOUT(client->status().elapsedMs < 2000, 5000);
+  QTRY_VERIFY(!states.isEmpty());
+  QCOMPARE(states.last().first().value<Playback::MediaPlayer::State>(), Playback::MediaPlayer::PlayingState);
+  QCOMPARE(client->status().songId, id);
+  QTRY_VERIFY(position.last().first().toLongLong() < 1500);
+}
+
+void TestMpdPlayer::seekingBackResetsTheProgressClock() {
+  client->setRepeat(true);
+  client->setSingle(true);
+  player->setTrack(playlistTracks().at(0));
+  QSignalSpy position(player.get(), &Playback::MediaPlayer::positionChanged);
+  player->play();
+  QTRY_VERIFY(!position.isEmpty() && position.last().first().toLongLong() >= 1500);
+  QSignalSpy states(player.get(), &Playback::MediaPlayer::stateChanged);
+  player->setPosition(29000);
+  QTRY_VERIFY(position.last().first().toLongLong() >= 29000);
+  QVERIFY(position.last().first().toLongLong() < 30000);
+  position.clear();
+  player->setPosition(0);
+  QTRY_VERIFY(!position.isEmpty() && position.last().first().toLongLong() < 1000);
+  QVERIFY(states.isEmpty());
 }
 
 void TestMpdPlayer::volumeMirrorsTheServerVolume() {

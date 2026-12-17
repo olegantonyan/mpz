@@ -321,19 +321,28 @@ void MainWindow::setupOrderCombobox() {
   ui->orderComboBox->addItem(tr("sequential"));
   ui->orderComboBox->addItem(tr("random"));
   ui->orderComboBox->addItem(tr("sequential (no loop)"));
+  ui->orderComboBox->addItem(tr("repeat one"));
 
   QHash<QString, int> combobox_item_position;
   combobox_item_position.insert("sequential", 0);
   combobox_item_position.insert("random", 1);
   combobox_item_position.insert("sequential (no loop)", 2);
+  combobox_item_position.insert("repeat one", 3);
 
   ui->orderComboBox->setCurrentIndex(combobox_item_position.value(global_conf.playbackOrder(), 0));
   fitComboBoxPopupToContents(ui->orderComboBox);
 
   connect(ui->orderComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [=](int idx) {
     QString order_name = combobox_item_position.key(idx, "sequential");
+    const bool was_repeat_one = global_conf.playbackOrder() == "repeat one";
     global_conf.savePlaybackOrder(order_name);
     global_conf.sync();
+    const bool repeat_one = order_name == "repeat one";
+    if (repeat_one) {
+      dispatch->on_repeatOneEnabled();
+    } else if (was_repeat_one) {
+      dispatch->on_repeatOneDisabled();
+    }
 #if defined(MPRIS_ENABLE)
     if (mpris) {
       mpris->on_shuffleChanged(order_name == "random");
@@ -342,6 +351,9 @@ void MainWindow::setupOrderCombobox() {
 #ifdef ENABLE_MPD_SUPPORT
     if (mpd_order != nullptr) {
       mpd_order->onOrderChanged();
+      if (repeat_one != was_repeat_one && modus_operandi.get() == ModusOperandi::MODUS_MPD) {
+        mpd_order->updateByTrackUid(player->currentTrack().uid());
+      }
     }
 #endif
   });
@@ -609,6 +621,7 @@ void MainWindow::setupPlaybackDispatch() {
 
   connect(player, &Playback::Controller::prevRequested, dispatch, &Playback::Dispatch::on_prevRequested);
   connect(player, &Playback::Controller::nextRequested, dispatch, &Playback::Dispatch::on_nextRequested);
+  connect(player, &Playback::Controller::trackFinished, dispatch, &Playback::Dispatch::on_trackFinished);
   connect(player, &Playback::Controller::aboutToFinish, dispatch, &Playback::Dispatch::on_aboutToFinish);
   connect(dispatch, &Playback::Dispatch::prepareNext, player, &Playback::Controller::prepareNextTrack);
   connect(player, &Playback::Controller::startRequested, dispatch, &Playback::Dispatch::on_startRequested);

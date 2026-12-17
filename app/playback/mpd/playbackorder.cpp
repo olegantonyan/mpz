@@ -7,23 +7,26 @@ namespace Playback {
     }
 
     void PlaybackOrder::updateByTrack(const Track &current_track) {
-      updateByTrackUid(current_track.uid());
+      if (current_track.isMpd()) {
+        updateByTrackUid(current_track.uid());
+      }
     }
 
     void PlaybackOrder::updateByTrackUid(quint64 track_uid) {
       auto playlist = playlists->playlistByTrackUid(track_uid);
 
-      if (!playlist) {
-        return;
+      // MPD keeps playing the queue even after the stored playlist is removed.
+      const auto order = global_conf.playbackOrder();
+      const bool rng = (playlist && playlist->random() == Playlist::Playlist::Random) || order == "random";
+      const bool norepeat = (playlist && playlist->random() == Playlist::Playlist::SequentialNoLoop) || order == "sequential (no loop)";
+      const bool repeat_one = order == "repeat one";
+
+      client.setRepeat(repeat_one || !norepeat);
+      client.setSingle(repeat_one);
+      client.setRandom(!repeat_one && rng);
+      if (playlist) {
+        client.resetAllPriorities(); // in case of playback follows cursor
       }
-
-      bool rng = (playlist->random() == Playlist::Playlist::Random) || (global_conf.playbackOrder() == "random");
-      bool norepeat = (playlist->random() == Playlist::Playlist::SequentialNoLoop) || (global_conf.playbackOrder() == "sequential (no loop)");
-
-      client.setRepeat(!norepeat);
-      client.setRandom(rng);
-      // qDebug() << "resetAllPriorities";
-      client.resetAllPriorities(); // in case of playback follows cursor
     }
 
     void PlaybackOrder::onOrderChanged() {
@@ -41,6 +44,9 @@ namespace Playback {
     }
 
     void PlaybackOrder::onTrackSelected(const Track &track) {
+      if (global_conf.playbackOrder() == "repeat one") {
+        return;
+      }
       if (global_conf.playbackFollowCursor() && track.isMpd() && dispatch->state().selectedTrack() != dispatch->state().playingTrack()) {
         auto songs = client.lsQueueSongs();
         for (const auto &it : std::as_const(songs)) {

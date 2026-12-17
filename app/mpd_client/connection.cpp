@@ -377,6 +377,21 @@ namespace MpdClient {
       return false;
     }
 
+    const auto st = status();
+    if (st.state == Status::UnknownState) {
+      return false;
+    }
+    // With single + repeat, MPD can select the current song as its own successor.
+    if (st.repeat && st.single == Status::SingleOn && st.consume == Status::ConsumeOff &&
+        !st.random && st.songPos >= 0 && st.songPos < st.queueLength) {
+      const int next_pos = (st.songPos + 1) % st.queueLength;
+      if (!mpd_run_play_pos(conn, next_pos)) {
+        qWarning() << "mpd_run_play_pos:" << takeError();
+        return false;
+      }
+      return true;
+    }
+
     if (!mpd_run_next(conn)) {
       qWarning() << "mpd_run_next:" << takeError();
       return false;
@@ -448,6 +463,18 @@ namespace MpdClient {
 
     if (!mpd_run_repeat(conn, repeat)) {
       qWarning() << "mpd_run_repeat:" << takeError();
+      return false;
+    }
+    return true;
+  }
+
+  bool Connection::setSingle(bool single) {
+    if (!conn) {
+      return false;
+    }
+
+    if (!mpd_run_single(conn, single)) {
+      qWarning() << "mpd_run_single:" << takeError();
       return false;
     }
     return true;

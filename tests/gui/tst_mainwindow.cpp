@@ -22,6 +22,9 @@
 #include <QTableView>
 #include <QToolButton>
 #include <QTreeView>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  #include <QMediaDevices>
+#endif
 
 namespace {
   QPoint checkboxIndicator(QCheckBox *box) {
@@ -51,6 +54,12 @@ private slots:
   void windowTitleIsElidedForLongTracks();
   void streamBufferDefaultIsPersisted();
   void trayIconStaysOffWhenDisabled();
+  void repeatOneReplaysAnOddLengthFileAndStillAllowsNext();
+#ifdef ENABLE_GAPLESS
+  void leavingRepeatOneRestoresPreloading();
+#else
+  void repeatOneStopsWhenOnlyCueIsPastEof();
+#endif
 
 private:
   GuiTest::ConfigDir config;
@@ -114,6 +123,12 @@ void TestMainWindow::orderComboBoxKeyboardWritesConfig() {
 
   QCOMPARE(combo->currentIndex(), 1);
   QCOMPARE(global->playbackOrder(), QString("random"));
+
+  QTest::keyClick(combo, Qt::Key_End);
+
+  QCOMPARE(combo->currentText(), QString("repeat one"));
+  QCOMPARE(global->playbackOrder(), QString("repeat one"));
+  combo->setCurrentIndex(0);
 }
 
 void TestMainWindow::perPlaylistOrderFollowsTheSelectedPlaylist() {
@@ -240,6 +255,105 @@ void TestMainWindow::trayIconStaysOffWhenDisabled() {
   QVERIFY(!global->trayIconEnabled());
   QVERIFY(window->findChild<TrayIcon *>() == nullptr);
 }
+
+void TestMainWindow::repeatOneReplaysAnOddLengthFileAndStillAllowsNext() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  if (QMediaDevices::defaultAudioOutput().isNull()) {
+    QSKIP("Requires an audio output device");
+  }
+#endif
+
+  // At 44.1 kHz, 19846 frames do not round-trip through whole microseconds.
+  constexpr quint32 rate = 44100;
+  const QString path = config.path() + "/repeat.wav";
+  QVERIFY(GuiTest::writeSilence(path, 19846));
+
+  auto *combo = window->findChild<QComboBox *>("orderComboBox");
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *player = window->findChild<Playback::Controller *>();
+  const Track first(path, 0, "test", "test", "first", 1, 2000, 450, 1, 0, rate);
+  const Track second(QStringLiteral(AUDIO_FIXTURES_DIR "/silence.flac"), 0,
+                     "test", "test", "second", 2, 2000, 200, 1, 0, rate);
+  QSignalSpy loaded(playlists, &PlaylistsUi::Controller::loaded);
+  playlists->on_createPlaylistFromTracks({first, second}, "repeat-one");
+  QVERIFY(loaded.wait());
+  auto playlist = playlists->currentPlaylist();
+  QVERIFY(playlist);
+
+  combo->setCurrentText("repeat one");
+  player->setVolume(0);
+  QSignalSpy started(player, &Playback::Controller::started);
+  emit playlists->doubleclicked(playlist);
+
+  QTRY_VERIFY_WITH_TIMEOUT(started.count() >= 2, 5000);
+  QCOMPARE(started.at(0).first().value<Track>().uid(), first.uid());
+  QCOMPARE(started.at(1).first().value<Track>().uid(), first.uid());
+  player->controls().next->click();
+  QCOMPARE(player->currentTrack().uid(), second.uid());
+  player->stop();
+}
+
+#ifdef ENABLE_GAPLESS
+void TestMainWindow::leavingRepeatOneRestoresPreloading() {
+  if (QMediaDevices::defaultAudioOutput().isNull()) {
+    QSKIP("Requires an audio output device");
+  }
+
+  const QString path = config.path() + "/preload.wav";
+  QVERIFY(GuiTest::writeSilence(path, 2 * 44100));
+  Track first(path, 0);
+  first.setCue();
+  first.setDuration(1000);
+  Track second(path, 1000);
+  second.setCue();
+  second.setDuration(1000);
+  auto *order = window->findChild<QComboBox *>("orderComboBox");
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *player = window->findChild<Playback::Controller *>();
+  QSignalSpy loaded(playlists, &PlaylistsUi::Controller::loaded);
+  playlists->on_createPlaylistFromTracks({first, second}, "preload");
+  QVERIFY(loaded.wait());
+  order->setCurrentText("repeat one");
+  player->setVolume(0);
+  QSignalSpy near_end(player, &Playback::Controller::aboutToFinish);
+  QSignalSpy next(player, &Playback::Controller::nextRequested);
+  QSignalSpy finished(player, &Playback::Controller::trackFinished);
+  emit playlists->doubleclicked(playlists->currentPlaylist());
+  QTRY_COMPARE_WITH_TIMEOUT(near_end.count(), 1, 5000);
+  player->controls().pause->click();
+  order->setCurrentText("sequential");
+  player->controls().play->click();
+
+  // A prepared boundary advances directly. An unprepared EOF emits trackFinished.
+  QTRY_VERIFY_WITH_TIMEOUT(!next.isEmpty() || !finished.isEmpty(), 3000);
+  QVERIFY(finished.isEmpty());
+  QCOMPARE(next.count(), 1);
+  QCOMPARE(player->currentTrack().uid(), second.uid());
+  player->stop();
+}
+#else
+void TestMainWindow::repeatOneStopsWhenOnlyCueIsPastEof() {
+  const QString path = config.path() + "/invalid-cue.wav";
+  QVERIFY(GuiTest::writeSilence(path, 44100));
+  Track track(path, 2000);
+  track.setCue();
+  track.setDuration(500);
+
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *player = window->findChild<Playback::Controller *>();
+  QSignalSpy loaded(playlists, &PlaylistsUi::Controller::loaded);
+  playlists->on_createPlaylistFromTracks({track}, "invalid-cue");
+  QVERIFY(loaded.wait());
+  window->findChild<QComboBox *>("orderComboBox")->setCurrentText("repeat one");
+  player->setVolume(0);
+  QSignalSpy started(player, &Playback::Controller::started);
+  QSignalSpy stopped(player, &Playback::Controller::stopped);
+  emit playlists->doubleclicked(playlists->currentPlaylist());
+  QTRY_VERIFY_WITH_TIMEOUT(!stopped.isEmpty() || started.count() > 1, 5000);
+  QCOMPARE(started.count(), 1);
+  QCOMPARE(stopped.count(), 1);
+}
+#endif
 
 MPZ_GUI_TEST_MAIN(TestMainWindow)
 #include "tst_mainwindow.moc"

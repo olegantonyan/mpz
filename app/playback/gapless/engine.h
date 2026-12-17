@@ -63,6 +63,7 @@ namespace Playback::Gapless {
     void error(const QString &message);
     void aboutToFinish();
     void nextRequested();
+    void trackFinished();
     void streamBufferfillChanged(quint32 current, quint32 total);
     void streamMetaChanged(const StreamMetaData &meta);
     void effectiveOutputDeviceChanged(const QByteArray &device_id);
@@ -122,7 +123,7 @@ namespace Playback::Gapless {
     void checkSegmentBoundary();
     void checkEof();
     void checkStalled();
-    void finishPlayback();
+    void finishPlayback(bool reached_track_end = false);
 
     void teardownStream();
     void startStreamConnect();
@@ -205,6 +206,7 @@ namespace Playback::Gapless {
     QTimer pump_timer;
     QTimer position_timer;
     QTimer eof_advance_timer;
+    bool pending_track_finished = false;
     QTimer output_recovery_timer; // repeating; retries the sink while the output is missing
     QElapsedTimer output_parked_since; // how long playback has been parked without a working sink
     QMediaDevices media_devices;

@@ -9,6 +9,7 @@
 #include <fileref.h>
 #include <tpropertymap.h>
 
+#include <QDataStream>
 #include <QDir>
 #include <QFile>
 #include <QStandardPaths>
@@ -54,6 +55,24 @@ namespace GuiTest {
   private:
     QTemporaryDir dir;
   };
+
+  inline bool writeSilence(const QString &path, quint32 frames) {
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+      return false;
+    }
+    const quint32 bytes = frames * 2;
+    QDataStream out(&file);
+    out.setByteOrder(QDataStream::LittleEndian);
+    file.write("RIFF");
+    out << quint32(36 + bytes);
+    file.write("WAVEfmt ");
+    out << quint32(16) << quint16(1) << quint16(1) << quint32(44100) << quint32(88200)
+        << quint16(2) << quint16(16);
+    file.write("data");
+    out << bytes;
+    return out.status() == QDataStream::Ok && file.resize(44 + bytes);
+  }
 
   inline Track track(const QString &title, const QString &album = "album", const QString &artist = "artist") {
     return Track("/music/" + title + ".mp3", 0, artist, album, title, 1, 2000, 1000, 2, 320, 44100);
