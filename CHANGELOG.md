@@ -5,6 +5,8 @@
 - Crossfade, up to 12 s, in Settings → Playback. A fade occurs only at the end of a song
 - An option to keep the tracks of one album gapless when crossfade is on
 - MixRamp: the songs overlap at their quiet parts. mpz measures the loudness during playback, so the songs do not need tags
+- Add repeat-one playback mode (@onekyuu)
+
 
 ### Fixed
 
