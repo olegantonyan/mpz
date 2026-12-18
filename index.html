@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>mpz - folder player for large local music collections</title>
-    <meta name="description" content="Free folder player for large local music collections on Linux, macOS and Windows. Plays from your directory tree: gapless, equalizer, ReplayGain, radio." />
+    <meta name="description" content="Free folder player for large local music collections on Linux, macOS and Windows. Plays from your directory tree: gapless, crossfade, equalizer, ReplayGain, radio." />
     <meta name="author" content="Oleg Antonyan" />
     <meta name="application-name" content="mpz" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -18,7 +18,7 @@
     <meta property="og:title" content="mpz - folder player for large local music collections" />
     <meta
       property="og:description"
-      content="Free folder player for large local music collections on Linux, macOS and Windows. Plays from your directory tree: gapless, equalizer, ReplayGain, radio."
+      content="Free folder player for large local music collections on Linux, macOS and Windows. Plays from your directory tree: gapless, crossfade, equalizer, ReplayGain, radio."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://mpz-player.org/" />
@@ -34,7 +34,7 @@
     <meta name="twitter:title" content="mpz - folder player for large local music collections" />
     <meta
       name="twitter:description"
-      content="Free folder player for large local music collections on Linux, macOS and Windows. Plays from your directory tree: gapless, equalizer, ReplayGain, radio."
+      content="Free folder player for large local music collections on Linux, macOS and Windows. Plays from your directory tree: gapless, crossfade, equalizer, ReplayGain, radio."
     />
     <meta name="twitter:image" content="https://mpz-player.org/images/social-card.png" />
     <meta name="twitter:image:alt" content="mpz, free and open-source folder player for large local music collections on Linux, macOS and Windows" />
@@ -68,7 +68,7 @@
             "@type": "WebSite",
             "name": "mpz",
             "url": "https://mpz-player.org/",
-            "description": "A folder player for large local collections. Plays music straight from your folder structure. Native C++/Qt, 3-column folder-based UI, gapless playback, CUE sheets, lyrics, tag editing, MPRIS, mpd client mode.",
+            "description": "A folder player for large local collections. Plays music straight from your folder structure. Native C++/Qt, 3-column folder-based UI, gapless playback, crossfade, CUE sheets, lyrics, tag editing, MPRIS, mpd client mode.",
             "@id": "https://mpz-player.org/#website",
             "inLanguage": "en",
             "publisher": {
@@ -101,8 +101,8 @@
             "applicationCategory": "MultimediaApplication",
             "applicationSubCategory": "AudioPlayer",
             "softwareRequirements": "Qt 6 (Qt 5 builds available for older Linux distributions)",
-            "description": "A folder player for large local collections. Plays music straight from your folder structure. Native C++/Qt, 3-column folder-based UI, gapless playback, equalizer, ReplayGain, internet radio, CUE sheets, lyrics, tag editing, MPRIS, mpd client mode.",
-            "keywords": "folder player, folder music player, foobar2000 alternative, local music player, gapless playback, parametric equalizer, ReplayGain, dynamic range meter",
+            "description": "A folder player for large local collections. Plays music straight from your folder structure. Native C++/Qt, 3-column folder-based UI, gapless playback, crossfade and MixRamp, equalizer, ReplayGain, internet radio, CUE sheets, lyrics, tag editing, MPRIS, mpd client mode.",
+            "keywords": "folder player, folder music player, foobar2000 alternative, local music player, gapless playback, crossfade, MixRamp, parametric equalizer, ReplayGain, dynamic range meter",
             "url": "https://mpz-player.org/",
             "sameAs": ["https://github.com/olegantonyan/mpz", "https://flathub.org/apps/org.mpz_player.mpz", "https://www.producthunt.com/products/mpz-desktop-music-player"],
             "downloadUrl": "https://github.com/olegantonyan/mpz/releases",
@@ -115,6 +115,7 @@
               "Folder player: plays straight from your folders, no indexing step",
               "3-column UI: directory tree, playlists, tracks; middle-click a folder to make it a playlist",
               "Gapless playback with instant seeking, CUE sheets",
+              "Crossfade up to 12 s and MixRamp, with gapless album tracks as an option",
               "Equalizer: 10-band graphic and parametric, AutoEq presets, per output device",
               "ReplayGain: reads or measures gain, stored in a sidecar database or in tags, with preamp, dynamics compensation and clipping prevention",
               "Internet radio: station library, HTTPS, IceCast stream titles",
@@ -126,7 +127,7 @@
               "OS media integration: MPRIS on Linux (remote control, for example with KDE Connect), SMTC and taskbar buttons on Windows, Now Playing and Dock on macOS, system tray.",
               "Shortcuts: Global media keys. Every shortcut can be changed.",
               "Waveform seekbar and output device switch: Both in the toolbar. The waveform is off by default (Settings → Interface).",
-              "Playback order: Per playlist and global: sequential, random or no-loop. Presets for track sorting.",
+              "Playback order: Per playlist and global: sequential, random, repeat one or no-loop. Presets for track sorting.",
               "Drag and drop: From the file manager, between the three columns, and to reorder tracks.",
               "Playlists: m3u, m3u8 and pls, including radio streams.",
               "Playback log: Records what was played and when. Useful with radio streams.",
@@ -150,9 +151,9 @@
               "url": "https://mpz-player.org/#install"
             },
             "@id": "https://mpz-player.org/#app",
-            "softwareVersion": "2.1.6",
+            "softwareVersion": "2.1.10",
             "datePublished": "2020-10-08",
-            "dateModified": "2026-09-02",
+            "dateModified": "2026-12-18",
             "isAccessibleForFree": true,
             "maintainer": {
               "@id": "https://mpz-player.org/#author"
@@ -248,6 +249,14 @@
                 "acceptedAnswer": {
                   "@type": "Answer",
                   "text": "Yes, between any two tracks, not only inside CUE-sheet albums. Decoded audio is kept in memory (100 MB by default, changeable in Settings → Advanced), so seeking is instant too. Qt 6 builds only."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does mpz support crossfade?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes, up to 12 seconds, in Settings → Playback. A fade happens only when a song ends on its own, and you can keep the tracks of one album gapless. MixRamp overlaps songs at their quiet parts. mpz measures the loudness during playback, so the files need no tags. Qt 6 builds only."
                 }
               },
               {
@@ -584,6 +593,13 @@
             instant too. Qt 6 builds only.
           </div>
 
+          <h2 id="crossfade" class="title">Crossfade and MixRamp</h2>
+          <div class="content">
+            Crossfade blends the end of one song into the next, up to 12 seconds (<em>Settings → Playback</em>). It happens only when a song ends on its own; skipping a track does not fade. An
+            option keeps the tracks of one album gapless, so live albums and continuous mixes play as recorded. MixRamp overlaps songs at their quiet parts, so a long fade-out gives a longer
+            overlap. mpz measures the loudness during playback, so the files need no MixRamp tags. Qt 6 builds only.
+          </div>
+
           <h2 id="equalizer" class="title">Equalizer</h2>
           <div class="content">
             Two modes: 10-band graphic and full parametric. Presets can be imported from
@@ -704,7 +720,7 @@
             </li>
             <li>
               <strong>Playback order</strong>
-              Per playlist and global: sequential, random or no-loop. Presets for track sorting.
+              Per playlist and global: sequential, random, repeat one or no-loop. Presets for track sorting.
             </li>
             <li>
               <strong>Drag and drop</strong>
@@ -1072,6 +1088,13 @@
               <p>
                 Yes, between any two tracks, not only inside CUE-sheet albums. Decoded audio is kept in memory (100 MB by default, changeable in <em>Settings → Advanced</em>), so seeking is instant
                 too. Qt 6 builds only.
+              </p>
+            </details>
+            <details class="faq">
+              <summary>Does mpz support crossfade?</summary>
+              <p>
+                Yes, up to 12 seconds, in <em>Settings → Playback</em>. A fade happens only when a song ends on its own, and you can keep the tracks of one album gapless. MixRamp overlaps songs at
+                their quiet parts. mpz measures the loudness during playback, so the files need no tags. Qt 6 builds only.
               </p>
             </details>
             <details class="faq">

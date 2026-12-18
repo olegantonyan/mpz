@@ -1,6 +1,6 @@
 # mpz
 
-> A folder player for large local music collections. Plays music straight from your folder structure. Native C++/Qt, 3-column folder-based UI, gapless playback (2.1.0), equalizer with 10-band and parametric modes (2.1.0), ReplayGain volume normalization, internet radio from m3u/m3u8/pls stream playlists plus a radio library (2.1.0), CUE sheets, cover art and lyrics (embedded, sidecar files, or opt-in online sources), tag editor (since 2.0.8), waveform seekbar, dynamic range meter in the foobar2000 DR format, editable keyboard shortcuts, OS media integration (MPRIS on Linux, SMTC on Windows, Now Playing on macOS), and an experimental mpd client mode. Free and open source under GPL-3.0. Runs on Linux, macOS and Windows.
+> A folder player for large local music collections. Plays music straight from your folder structure. Native C++/Qt, 3-column folder-based UI, gapless playback (2.1.0), crossfade and MixRamp (2.1.10), equalizer with 10-band and parametric modes (2.1.0), ReplayGain volume normalization, internet radio from m3u/m3u8/pls stream playlists plus a radio library (2.1.0), CUE sheets, cover art and lyrics (embedded, sidecar files, or opt-in online sources), tag editor (since 2.0.8), waveform seekbar, dynamic range meter in the foobar2000 DR format, editable keyboard shortcuts, OS media integration (MPRIS on Linux, SMTC on Windows, Now Playing on macOS), and an experimental mpd client mode. Free and open source under GPL-3.0. Runs on Linux, macOS and Windows.
 
 This is the self-contained, full-content version of <https://mpz-player.org/llms.txt>. The shorter `llms.txt` lists outbound links; this file inlines the same information, so a single fetch answers common questions about mpz.
 
@@ -18,6 +18,7 @@ Built with C++ and Qt 6. Lightweight, fast, follows your desktop theme. Open sou
 - Drag and drop files and folders from your file manager
 - Reorder tracks by dragging, and drag folders, radio stations and tracks between the three panels
 - Gapless playback. Decoded audio is buffered in memory (100 MB by default, configurable in Settings → Advanced), which also makes seeking instant (Qt 6, 2.1.0)
+- Crossfade up to 12 s, with an option to keep the tracks of one album gapless, and MixRamp, which overlaps songs at their quiet parts using loudness measured during playback (Qt 6, 2.1.10)
 - Equalizer: 10-band graphic and full parametric modes, imports AutoEq/SquigLink presets. On/off and preset are per output device, the presets are shared, and the EQ follows the device in use (2.1.0)
 - ReplayGain: reads existing tags and measures tracks itself in the background, over the playlist, the selection or the whole library; results go to a sidecar database or into tags in the files; track or album gain, preamp, dynamics compensation, clipping prevention
 - Output device switch, showing the selected device name
@@ -29,7 +30,7 @@ Built with C++ and Qt 6. Lightweight, fast, follows your desktop theme. Open sou
 - Global media-key hotkeys and a keyboard shortcuts dialog where every shortcut is editable (global media keys are not rebindable)
 - Experimental mpd (Music Player Daemon) client mode: add an mpd server as a library folder
 - m3u, m3u8 and pls playlists, including radio streams: play directly or import into the radio library
-- Playback order per playlist and global: sequential, random, or no-loop
+- Playback order per playlist and global: sequential, random, repeat one, or no-loop
 - Track sorting presets
 - Cover art from tags or folder images, and lyrics from embedded tags or `.lrc`/`.txt` sidecar files. Both can also come from online sources, opt-in and off by default: covers from Deezer, Apple Music or Cover Art Archive, lyrics from LRCLIB, NetEase, QQ Music or Lyrics.ovh, enabled in Settings → Online lyrics & covers. Shown in the Track Info dialog or in dockable panels that follow the playing track
 - Tag reading and editing via TagLib (ID3v2, Vorbis Comment, MP4, APE), with a built-in tag editor since version 2.0.8; album artist and disc number are separate tags, available as columns and sort keys
@@ -55,6 +56,14 @@ Built with C++ and Qt 6. Lightweight, fast, follows your desktop theme. Open sou
 ## mpd client mode
 
 mpz can act as a client to mpd (Music Player Daemon, <https://musicpd.org/>). You add an mpd server as a library folder, then browse and play remote music as if it were local. This is an experimental feature added in version 2.0.0, and there are caveats, see the "mpd impedance mismatch" section of the README at <https://github.com/olegantonyan/mpz#mpd-impedance-mismatch>. In short: mpd's library model and mpz's folder-as-playlist model don't map perfectly onto each other, so a few interactions behave differently than they do with local folders.
+
+## Crossfade and MixRamp
+
+Added in 2.1.10, in Settings → Playback. Crossfade blends the end of one song into the next, up to 12 seconds. It happens only when a song ends on its own; skipping a track does not fade. Radio streams do not crossfade. "Skip crossfade within albums" keeps consecutive tracks of one album gapless, so live albums and continuous mixes play as recorded.
+
+MixRamp overlaps songs at their quiet parts, so a long fade-out gives a longer overlap. mpz measures the loudness during playback, so the files need no MixRamp tags. The MixRamp level (dB, relative to the ReplayGain reference) sets where the two songs meet: a higher level gives a longer overlap.
+
+It runs inside the gapless engine, so Qt 6 builds only.
 
 ## Equalizer
 
@@ -99,6 +108,8 @@ Also new in 2.1.0: HTTPS, a radio row view instead of the track view, and stream
 **What audio formats does mpz support?** FLAC, MP3, Ogg Vorbis, Opus, Speex, AAC, ALAC, M4A/M4B/MP4, WAV, AIFF, WMA/ASF, APE, WavPack, Musepack, TTA, MKA, DSD (DSF/DFF) and Shorten, played through your system's codecs (QtMultimedia with the GStreamer or ffmpeg backend on Linux, native backends on macOS and Windows). Playlists and radio streams: m3u, m3u8, pls. Because playback uses system codecs, the exact list depends on what is installed.
 
 **Does mpz support gapless playback?** Yes, between any two tracks, not only inside CUE-sheet albums. Decoded audio is kept in memory (100 MB by default, changeable in Settings → Advanced), so seeking is instant too. Qt 6 builds only.
+
+**Does mpz support crossfade?** Yes, up to 12 seconds, in Settings → Playback. A fade happens only when a song ends on its own, and you can keep the tracks of one album gapless. MixRamp overlaps songs at their quiet parts. mpz measures the loudness during playback, so the files need no tags. Qt 6 builds only.
 
 **Does mpz have an equalizer?** Yes. Two modes: 10-band graphic and full parametric. Presets can be imported from AutoEq, SquigLink and similar sources. Each output device ("Default" is one of them) has its own on/off switch and selected preset; the presets themselves are shared. When the audio device changes, for example when you unplug headphones, the equalizer changes with it.
 
