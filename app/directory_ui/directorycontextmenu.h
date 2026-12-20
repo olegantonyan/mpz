@@ -14,12 +14,15 @@
 #include <QAction>
 #include <QDir>
 #include <QStringList>
+#include <QKeyEvent>
 
 namespace DirectoryUi {
   class DirectoryContextMenu : public QObject {
     Q_OBJECT
   public:
     explicit DirectoryContextMenu(DirectoryModel::Proxy *model, QTreeView *view, QLineEdit *seacrh, Config::Global &global_cfg, QObject *parent = nullptr);
+
+    bool handleKeyPress(const QKeyEvent *event);
 
   public slots:
     void show(const QPoint &pos);
@@ -33,10 +36,11 @@ namespace DirectoryUi {
 
   private:
     void showRadioMenu(const QPoint &pos, const QModelIndex &index);
+    QStringList selectedPaths() const;
     bool deletesPermanently() const;
     bool confirmPermanentDelete(const QStringList &paths) const;
     void renameEntry(const QString &path);
-    void deleteEntries(const QStringList &paths);
+    void deleteEntries(const QStringList &paths, bool permanent);
 
     DirectoryModel::Proxy *model;
     QTreeView *view;

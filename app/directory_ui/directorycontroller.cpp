@@ -12,6 +12,7 @@
 #include <QMenu>
 #include <QHeaderView>
 #include <QMouseEvent>
+#include <QKeyEvent>
 #include <QScrollBar>
 #include <QDesktopServices>
 #include <QApplication>
@@ -98,6 +99,7 @@ namespace DirectoryUi {
     connect(view, &QTreeView::customContextMenuRequested, context_menu, &DirectoryContextMenu::show);
 
     view->viewport()->installEventFilter(this); // viewport for mouse events, doesn't work otherwise
+    view->installEventFilter(this);
 
     connect(view->verticalScrollBar(), &QScrollBar::valueChanged, this, [=](int val) {
       local_conf.saveLibraryViewScrollPosition(val);
@@ -172,6 +174,12 @@ namespace DirectoryUi {
   }
 
   bool Controller::eventFilter(QObject *obj, QEvent *event) {
+    if (obj == view) {
+      if (event->type() == QEvent::KeyPress && context_menu->handleKeyPress(static_cast<QKeyEvent *>(event))) {
+        return true;
+      }
+      return QObject::eventFilter(obj, event);
+    }
     if (event->type() == QEvent::MouseMove || event->type() == QEvent::MouseButtonPress) {
       QMouseEvent *me = dynamic_cast<QMouseEvent *>(event);
       if (me->button() == Qt::MiddleButton) {

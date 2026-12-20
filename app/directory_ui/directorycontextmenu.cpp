@@ -38,6 +38,32 @@ namespace {
     }
     return result;
   }
+
+  QKeySequence renameKeys() {
+    return QKeySequence(Qt::Key_F2);
+  }
+
+  QKeySequence deleteKeys() {
+#ifdef Q_OS_MACOS
+    return QKeySequence(Qt::CTRL | Qt::Key_Backspace);
+#else
+    return QKeySequence(Qt::Key_Delete);
+#endif
+  }
+
+  QKeySequence permanentDeleteKeys() {
+#ifdef Q_OS_MACOS
+    return QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Backspace);
+#else
+    return QKeySequence(Qt::SHIFT | Qt::Key_Delete);
+#endif
+  }
+
+  QKeySequence pressedKeys(const QKeyEvent *event) {
+    auto modifiers = event->modifiers();
+    modifiers.setFlag(Qt::KeypadModifier, false);
+    return QKeySequence(event->key() | static_cast<int>(modifiers));
+  }
 }
 
 namespace DirectoryUi {
@@ -105,12 +131,10 @@ namespace DirectoryUi {
       showRadioMenu(pos, index);
       return;
     }
+    const QStringList selected_paths = selectedPaths();
     QList<QDir> selected_dirs;
-    QStringList selected_paths;
-    for (const auto &i : view->selectionModel()->selectedRows()) {
-      const auto path = model->filePath(i);
+    for (const auto &path : selected_paths) {
       selected_dirs << QDir(path);
-      selected_paths << path;
     }
 
     auto filepath = QDir(model->filePath(index));
@@ -127,8 +151,10 @@ namespace DirectoryUi {
     open_in_filemanager.setIcon(Icons::get(Icons::Icon::FolderReveal));
     QAction rename(tr("Rename…"));
     rename.setIcon(Icons::get(Icons::Icon::Edit));
+    rename.setShortcut(renameKeys());
     QAction remove(deletesPermanently() ? tr("Delete permanently…") : tr("Move to trash"));
     remove.setIcon(Icons::get(Icons::Icon::Trash));
+    remove.setShortcut(deleteKeys());
 
     connect(&create_playlist, &QAction::triggered, this, [&]() {
       emit createNewPlaylist(selected_dirs);
@@ -143,7 +169,7 @@ namespace DirectoryUi {
       renameEntry(selected_paths.first());
     });
     connect(&remove, &QAction::triggered, this, [&]() {
-      deleteEntries(selected_paths);
+      deleteEntries(selected_paths, deletesPermanently());
     });
     if (!search->text().isEmpty()) {
       connect(&clear_filter, &QAction::triggered, this, [&]() {
@@ -166,6 +192,33 @@ namespace DirectoryUi {
       menu.addAction(&remove);
     }
     menu.exec(view->viewport()->mapToGlobal(pos));
+  }
+
+  bool DirectoryContextMenu::handleKeyPress(const QKeyEvent *event) {
+    if (!model->fileOperationsAvailable()) {
+      return false;
+    }
+    const QKeySequence keys = pressedKeys(event);
+    if (keys == renameKeys()) {
+      const QStringList paths = selectedPaths();
+      if (paths.size() == 1) {
+        renameEntry(paths.first());
+      }
+      return true;
+    }
+    if (keys == deleteKeys() || keys == permanentDeleteKeys()) {
+      deleteEntries(selectedPaths(), keys == permanentDeleteKeys() || deletesPermanently());
+      return true;
+    }
+    return false;
+  }
+
+  QStringList DirectoryContextMenu::selectedPaths() const {
+    QStringList paths;
+    for (const auto &i : view->selectionModel()->selectedRows()) {
+      paths << model->filePath(i);
+    }
+    return paths;
   }
 
   bool DirectoryContextMenu::deletesPermanently() const {
@@ -210,12 +263,11 @@ namespace DirectoryUi {
     }
   }
 
-  void DirectoryContextMenu::deleteEntries(const QStringList &paths) {
+  void DirectoryContextMenu::deleteEntries(const QStringList &paths, bool permanent) {
     const QStringList targets = outermostPaths(paths);
     if (targets.isEmpty()) {
       return;
     }
-    const bool permanent = deletesPermanently();
     if (permanent && !confirmPermanentDelete(targets)) {
       return;
     }

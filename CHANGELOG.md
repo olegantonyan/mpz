@@ -2,7 +2,7 @@
 
 ### Added
 
-- Rename and delete files and folders from the library tree context menu. Delete moves them to trash; an option in Settings → Library deletes them permanently instead
+- Rename and delete files and folders from the library tree context menu. Delete moves them to trash; an option in Settings → Library deletes them permanently instead. Keys in the library tree: F2 renames, Delete runs the chosen delete, Shift+Delete deletes permanently (⌘⌫ and ⌥⌘⌫ on macOS)
 
 ### Fixed
 

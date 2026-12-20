@@ -6,12 +6,20 @@
 #include "modusoperandi.h"
 #include "slidingbanner.h"
 
+#include <QAbstractButton>
+#include <QApplication>
 #include <QComboBox>
+#include <QDialog>
+#include <QInputDialog>
 #include <QLineEdit>
 #include <QListView>
+#include <QMessageBox>
 #include <QPushButton>
+#include <QTimer>
 #include <QToolButton>
 #include <QTreeView>
+
+#include <functional>
 
 // Adding a folder is not reachable here: it opens QFileDialog, so the "add" path is covered by seeding library_paths and asserting the UI picks it up.
 class TestLibrary : public QObject {
@@ -31,6 +39,10 @@ private slots:
   void settingsRemoveDropsTheSelectedPath();
   void settingsRefusesToRemoveRadio();
   void settingsMoveButtonsReorderAndBound();
+  void permanentDeleteKeysAskThenDelete();
+  void cancellingThePermanentDeleteKeepsTheFolder();
+  void deleteKeyHonorsThePermanentSetting();
+  void renameKeyRenamesTheSelection();
 
 private:
   GuiTest::ConfigDir config;
@@ -45,11 +57,18 @@ private:
   std::unique_ptr<ModusOperandi> modus;
   std::unique_ptr<DirectoryUi::Controller> library;
   QString rock, jazz;
+  QTimer dialog_answerer;
+  int dialogs_answered = 0;
 
   void build();
   // QFileSystemModel populates on its own thread, so rows arrive after the load signal.
   void awaitRows(int expected);
   QModelIndex childNamed(const QString &name) const;
+  void selectNewFolder(const QString &name);
+  void pressDelete(bool permanent);
+  void answerModal(const std::function<void(QDialog *)> &answer);
+  void answerConfirmation(QMessageBox::ButtonRole role);
+  void answerRename(const QString &name);
 };
 
 void TestLibrary::initTestCase() {
@@ -66,6 +85,14 @@ void TestLibrary::init() {
 }
 
 void TestLibrary::cleanup() {
+  dialog_answerer.stop();
+  dialog_answerer.disconnect();
+  dialogs_answered = 0;
+  QDir(rock + "/doomed").removeRecursively();
+  QDir(rock + "/renamed").removeRecursively();
+  if (global) {
+    global->saveLibraryDeletePermanently(false);
+  }
   library.reset();
   modus.reset();
   local.reset();
@@ -105,6 +132,57 @@ QModelIndex TestLibrary::childNamed(const QString &name) const {
     }
   }
   return QModelIndex();
+}
+
+void TestLibrary::selectNewFolder(const QString &name) {
+  QVERIFY(QDir().mkpath(rock + "/" + name + "/inner"));
+  awaitRows(3);
+  view.selectionModel()->select(childNamed(name), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+}
+
+void TestLibrary::pressDelete(bool permanent) {
+#ifdef Q_OS_MACOS
+  QTest::keyClick(&view, Qt::Key_Backspace, permanent ? Qt::KeyboardModifiers(Qt::ControlModifier | Qt::AltModifier) : Qt::KeyboardModifiers(Qt::ControlModifier));
+#else
+  QTest::keyClick(&view, Qt::Key_Delete, permanent ? Qt::ShiftModifier : Qt::NoModifier);
+#endif
+}
+
+void TestLibrary::answerModal(const std::function<void(QDialog *)> &answer) {
+  dialog_answerer.disconnect();
+  connect(&dialog_answerer, &QTimer::timeout, this, [this, answer]() {
+    if (auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+      dialog_answerer.stop();
+      dialogs_answered++;
+      answer(dialog);
+    }
+  });
+  dialog_answerer.start(10);
+}
+
+void TestLibrary::answerConfirmation(QMessageBox::ButtonRole role) {
+  answerModal([role](QDialog *dialog) {
+    if (auto *box = qobject_cast<QMessageBox *>(dialog)) {
+      for (auto *button : box->buttons()) {
+        if (box->buttonRole(button) == role) {
+          button->click();
+          return;
+        }
+      }
+    }
+    dialog->reject();
+  });
+}
+
+void TestLibrary::answerRename(const QString &name) {
+  answerModal([name](QDialog *dialog) {
+    if (auto *input = qobject_cast<QInputDialog *>(dialog)) {
+      input->setTextValue(name);
+      input->accept();
+      return;
+    }
+    dialog->reject();
+  });
 }
 
 void TestLibrary::seededLibraryPopulatesTheComboAndTree() {
@@ -217,6 +295,47 @@ void TestLibrary::settingsMoveButtonsReorderAndBound() {
 
   up->click();
   QCOMPARE(dlg.libraryPaths(), QStringList({rock, jazz}));
+}
+
+void TestLibrary::permanentDeleteKeysAskThenDelete() {
+  selectNewFolder("doomed");
+  answerConfirmation(QMessageBox::DestructiveRole);
+
+  pressDelete(true);
+
+  QVERIFY(!QFileInfo::exists(rock + "/doomed"));
+  awaitRows(2);
+}
+
+void TestLibrary::cancellingThePermanentDeleteKeepsTheFolder() {
+  selectNewFolder("doomed");
+  answerConfirmation(QMessageBox::RejectRole);
+
+  pressDelete(true);
+
+  QCOMPARE(dialogs_answered, 1);
+  QVERIFY(QFileInfo::exists(rock + "/doomed/inner"));
+}
+
+void TestLibrary::deleteKeyHonorsThePermanentSetting() {
+  global->saveLibraryDeletePermanently(true);
+  selectNewFolder("doomed");
+  answerConfirmation(QMessageBox::DestructiveRole);
+
+  pressDelete(false);
+
+  QVERIFY(!QFileInfo::exists(rock + "/doomed"));
+}
+
+void TestLibrary::renameKeyRenamesTheSelection() {
+  selectNewFolder("doomed");
+  answerRename("renamed");
+
+  QTest::keyClick(&view, Qt::Key_F2);
+
+  QVERIFY(QFileInfo::exists(rock + "/renamed/inner"));
+  QVERIFY(!QFileInfo::exists(rock + "/doomed"));
+  QTRY_VERIFY(childNamed("renamed").isValid());
 }
 
 MPZ_GUI_TEST_MAIN(TestLibrary)
