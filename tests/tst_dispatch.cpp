@@ -46,6 +46,13 @@ private slots:
   void playlistContentChanged_dropsAStalePreparedPick();
   void playlistContentChanged_stopsWhenThePlayingTrackIsGone();
   void followCursor_jumpsToTheSelectionOnce();
+  void stopAfterCurrent_stopsOnNaturalEnd();
+  void stopAfterCurrent_beatsRepeatOne();
+  void stopAfterCurrent_skipsPreparingTheNextTrack();
+  void stopAfterCurrent_armingClearsAPreparedPick();
+  void stopAfterCurrent_disarmingRearmsTheBoundary();
+  void stopAfterCurrent_resetsWhenPlaybackStops();
+  void stopAfterCurrent_manualNextStillPlays();
   void precedence_resolvesTheEffectiveOrder_data();
   void precedence_resolvesTheEffectiveOrder();
   void precedence_nextFromTheLastTrack_data();
@@ -608,6 +615,114 @@ void TestDispatch::noLoop_selectedPlaylistOverrideBeatsGlobal() {
   QCOMPARE(stopped.count(), 0);
   QCOMPARE(played.count(), 1);
   QCOMPARE(playedTitle(played), QString("one"));
+}
+
+void TestDispatch::stopAfterCurrent_stopsOnNaturalEnd() {
+  loadPlaylist({"one", "two"});
+  startWith(0);
+  dispatch->setStopAfterCurrent(true);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+  QSignalSpy stopped(dispatch.get(), &Playback::Dispatch::stop);
+
+  dispatch->on_trackFinished();
+
+  QCOMPARE(stopped.count(), 1);
+  QCOMPARE(played.count(), 0);
+}
+
+void TestDispatch::stopAfterCurrent_beatsRepeatOne() {
+  global->savePlaybackOrder("repeat one");
+  loadPlaylist({"one", "two"});
+  startWith(0);
+  dispatch->setStopAfterCurrent(true);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+  QSignalSpy stopped(dispatch.get(), &Playback::Dispatch::stop);
+
+  dispatch->on_trackFinished();
+
+  QCOMPARE(stopped.count(), 1);
+  QCOMPARE(played.count(), 0);
+}
+
+void TestDispatch::stopAfterCurrent_skipsPreparingTheNextTrack() {
+  loadPlaylist({"one", "two"});
+  startWith(0);
+  dispatch->setStopAfterCurrent(true);
+  QSignalSpy prepared(dispatch.get(), &Playback::Dispatch::prepareNext);
+
+  dispatch->on_aboutToFinish();
+
+  QCOMPARE(prepared.count(), 0);
+}
+
+void TestDispatch::stopAfterCurrent_armingClearsAPreparedPick() {
+  loadPlaylist({"one", "two"});
+  startWith(0);
+  dispatch->on_aboutToFinish();
+  QSignalSpy prepared(dispatch.get(), &Playback::Dispatch::prepareNext);
+  QSignalSpy stopped(dispatch.get(), &Playback::Dispatch::stop);
+
+  dispatch->setStopAfterCurrent(true);
+  QCOMPARE(prepared.count(), 1);
+  QVERIFY(!prepared.first().first().value<Track>().isValid());
+
+  dispatch->on_trackFinished();
+  QCOMPARE(stopped.count(), 1);
+}
+
+void TestDispatch::stopAfterCurrent_disarmingRearmsTheBoundary() {
+  loadPlaylist({"one", "two"});
+  startWith(0);
+  QSignalSpy prepared(dispatch.get(), &Playback::Dispatch::prepareNext);
+
+  // Before aboutToFinish there is nothing to restore.
+  dispatch->setStopAfterCurrent(true);
+  dispatch->setStopAfterCurrent(false);
+  QCOMPARE(prepared.count(), 1);
+
+  dispatch->setStopAfterCurrent(true);
+  dispatch->on_aboutToFinish();
+  QCOMPARE(prepared.count(), 2);
+  dispatch->setStopAfterCurrent(false);
+  QCOMPARE(prepared.count(), 3);
+  QCOMPARE(prepared.last().first().value<Track>().title(), QString("two"));
+}
+
+void TestDispatch::stopAfterCurrent_resetsWhenPlaybackStops() {
+  loadPlaylist({"one", "two"});
+  startWith(0);
+  QSignalSpy changed(dispatch.get(), &Playback::Dispatch::stopAfterCurrentChanged);
+
+  dispatch->setStopAfterCurrent(true);
+  dispatch->setStopAfterCurrent(true);
+  QCOMPARE(changed.count(), 1);
+  QCOMPARE(changed.last().first().toBool(), true);
+
+  dispatch->on_stopped();
+  QVERIFY(!dispatch->stopAfterCurrent());
+  QCOMPARE(changed.count(), 2);
+  QCOMPARE(changed.last().first().toBool(), false);
+
+  dispatch->on_stopped();
+  QCOMPARE(changed.count(), 2);
+}
+
+void TestDispatch::stopAfterCurrent_manualNextStillPlays() {
+  loadPlaylist({"one", "two", "three"});
+  startWith(0);
+  dispatch->setStopAfterCurrent(true);
+  QSignalSpy played(dispatch.get(), &Playback::Dispatch::play);
+  QSignalSpy stopped(dispatch.get(), &Playback::Dispatch::stop);
+
+  dispatch->on_nextRequested();
+  QCOMPARE(played.count(), 1);
+  QCOMPARE(playedTitle(played), QString("two"));
+  dispatch->on_started(playlist->tracks().at(1));
+  QVERIFY(dispatch->stopAfterCurrent());
+
+  dispatch->on_trackFinished();
+  QCOMPARE(stopped.count(), 1);
+  QCOMPARE(played.count(), 1);
 }
 
 QTEST_MAIN(TestDispatch)

@@ -31,5 +31,7 @@
         <file alias="icons/ui/spinner.svg">../../../../3rdparty/icons-1.13.1/icons/arrow-repeat.svg</file>
         <file alias="icons/ui/radio.svg">../../../../3rdparty/icons-1.13.1/icons/broadcast-pin.svg</file>
         <file alias="icons/ui/dynamic-range.svg">../../../../3rdparty/icons-1.13.1/icons/speedometer2.svg</file>
+        <file alias="icons/ui/follow-cursor.svg">../../../../3rdparty/icons-1.13.1/icons/cursor.svg</file>
+        <file alias="icons/ui/stop-after-current.svg">../../../../3rdparty/icons-1.13.1/icons/stop-circle.svg</file>
     </qresource>
 </RCC>

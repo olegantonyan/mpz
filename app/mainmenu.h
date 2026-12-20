@@ -16,6 +16,7 @@ class MainMenu : public QObject {
 public:
   explicit MainMenu(QToolButton *btn, Config::Global &global_c, Config::Local &local_c, ModusOperandi &modus);
 
+  void setPlaybackActions(const QList<QAction *> &actions);
   void setViewActions(const QList<QAction *> &actions);
 
 signals:
@@ -30,6 +31,7 @@ public slots:
 
 private:
   QToolButton *button;
+  QList<QAction *> playback_actions;
   QList<QAction *> view_actions;
 
   Config::Global &global_conf;

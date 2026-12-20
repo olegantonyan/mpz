@@ -145,7 +145,8 @@ MainWindow::MainWindow(const QStringList &args, IPC::Instance *instance, Config:
   setupTrayIcon();
   setupOrderCombobox();
   setupPerPlaylistOrderCombobox();
-  setupFollowCursorCheckbox();
+  setupFollowCursorButton();
+  setupStopAfterCurrentButton();
   setupVolumeControl();
   setupMainMenu();
   setupShortcuts();
@@ -453,15 +454,34 @@ void MainWindow::setupWindowsTaskbar() {
 }
 #endif
 
-void MainWindow::setupFollowCursorCheckbox() {
-  ui->followCursorCheckBox->setCheckState(global_conf.playbackFollowCursor() ? Qt::Checked : Qt::Unchecked);
-#if (QT_VERSION >= QT_VERSION_CHECK(6, 7, 0))
-  connect(ui->followCursorCheckBox, &QCheckBox::checkStateChanged, this, [=](Qt::CheckState state) {
-#else
-  connect(ui->followCursorCheckBox, &QCheckBox::stateChanged, [=](int state) {
-#endif
-    global_conf.savePlaybackFollowCursor(state == Qt::Checked);
+QAction *MainWindow::createToggleAction(const QString &text, Icons::Icon icon, QToolButton *button) {
+  auto *action = new QAction(Icons::get(icon), text, this);
+  action->setCheckable(true);
+  action->setIconVisibleInMenu(false);
+  button->setDefaultAction(action);
+  button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+  return action;
+}
+
+void MainWindow::setupFollowCursorButton() {
+  follow_cursor_action = createToggleAction(tr("Playback follows cursor"), Icons::Icon::FollowCursor, ui->followCursorButton);
+  follow_cursor_action->setChecked(global_conf.playbackFollowCursor());
+  connect(follow_cursor_action, &QAction::toggled, this, [=](bool on) {
+    global_conf.savePlaybackFollowCursor(on);
     global_conf.sync();
+  });
+}
+
+void MainWindow::setupStopAfterCurrentButton() {
+  stop_after_current_action = createToggleAction(tr("Stop after current track"), Icons::Icon::StopAfterCurrent, ui->stopAfterCurrentButton);
+  connect(stop_after_current_action, &QAction::toggled, dispatch, &Playback::Dispatch::setStopAfterCurrent);
+  connect(dispatch, &Playback::Dispatch::stopAfterCurrentChanged, this, [=](bool on) {
+    stop_after_current_action->setChecked(on);
+#ifdef ENABLE_MPD_SUPPORT
+    if (mpd_order != nullptr && modus_operandi.get() == ModusOperandi::MODUS_MPD) {
+      mpd_order->updateByTrackUid(player->currentTrack().uid());
+    }
+#endif
   });
 }
 
@@ -568,6 +588,7 @@ void MainWindow::setupMainMenu() {
 
   main_menu = new MainMenu(ui->menuButton, global_conf, local_conf, modus_operandi);
   main_menu->setViewActions({ cover_dock->toggleViewAction(), lyrics_dock->toggleViewAction(), lock_toolbar_action });
+  main_menu->setPlaybackActions({ follow_cursor_action, stop_after_current_action });
   connect(main_menu, &MainMenu::exit, this, &MainWindow::requestQuit);
   connect(main_menu, &MainMenu::openSettings, this, &MainWindow::openSettings);
 }
@@ -1075,6 +1096,6 @@ void MainWindow::cancelPreload() {
 #ifdef Q_OS_MACOS
 void MainWindow::setupMacMenuBar() {
   mac_menubar = new MacMenuBar(this, global_conf, local_conf, shortcuts, player, modus_operandi, sort_menu,
-                               cover_dock->toggleViewAction(), lyrics_dock->toggleViewAction(), lock_toolbar_action);
+                               cover_dock->toggleViewAction(), lyrics_dock->toggleViewAction(), lock_toolbar_action, follow_cursor_action, stop_after_current_action);
 }
 #endif

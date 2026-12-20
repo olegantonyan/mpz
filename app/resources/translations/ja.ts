@@ -200,117 +200,117 @@
 <context>
     <name>DirectoryUi::DirectoryContextMenu</name>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="59"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="119"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="85"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="143"/>
         <source>Clear filter</source>
         <translation>フィルターをクリア</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="61"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="121"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="87"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="145"/>
         <source>Create new playlist</source>
         <translation>新しいプレイリストを作成</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="63"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="124"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="89"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="148"/>
         <source>Append to current playlist</source>
         <translation>現在のプレイリストに追加</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="65"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="91"/>
         <source>Open station homepage</source>
         <translation>ステーションのホームページを開く</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="67"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="93"/>
         <source>Edit stations...</source>
         <translation>ステーションの編集…</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="126"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="150"/>
         <source>Open in file manager</source>
         <translation>ファイルマネージャで開く</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="128"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="152"/>
         <source>Rename…</source>
         <translation>名前の変更…</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="130"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="155"/>
         <source>Delete permanently…</source>
         <translation>完全に削除…</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="130"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="232"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="155"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="284"/>
         <source>Move to trash</source>
         <translation>ゴミ箱に移動</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="178"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="231"/>
         <source>Delete “%1” permanently?</source>
         <translation>「%1」を完全に削除しますか？</translation>
     </message>
     <message numerus="yes">
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="179"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="232"/>
         <source>Delete %n items permanently?</source>
         <translation>
             <numerusform>%n 件の項目を完全に削除しますか？</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="180"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="232"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="233"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="284"/>
         <source>Delete permanently</source>
         <translation>完全に削除</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="181"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="234"/>
         <source>This cannot be undone.</source>
         <translation>この操作は元に戻せません。</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="185"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="238"/>
         <source>Delete</source>
         <translation>削除</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="195"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="200"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="205"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="209"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="248"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="253"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="258"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="262"/>
         <source>Rename</source>
         <translation>名前の変更</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="195"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="248"/>
         <source>New name:</source>
         <translation>新しい名前 :</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="200"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="253"/>
         <source>A name cannot contain / or \.</source>
         <translation>名前に / または \ は使用できません。</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="205"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="258"/>
         <source>“%1” already exists.</source>
         <translation>「%1」は既に存在します。</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="209"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="262"/>
         <source>Could not rename “%1”.</source>
         <translation>「%1」の名前を変更できませんでした。</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="233"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="285"/>
         <source>Could not delete:</source>
         <translation>削除できませんでした :</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="233"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="285"/>
         <source>Could not move to trash:</source>
         <translation>ゴミ箱に移動できませんでした :</translation>
     </message>
@@ -1047,37 +1047,37 @@
         <translation type="vanished">ReplayGain…</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="20"/>
+        <location filename="../../mainmenu.cpp" line="24"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="21"/>
+        <location filename="../../mainmenu.cpp" line="25"/>
         <source>Equalizer</source>
         <translation>イコライザー</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="22"/>
+        <location filename="../../mainmenu.cpp" line="26"/>
         <source>ReplayGain</source>
         <translation>ReplayGain</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="23"/>
+        <location filename="../../mainmenu.cpp" line="27"/>
         <source>Playback log</source>
         <translation>再生ログ</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="24"/>
+        <location filename="../../mainmenu.cpp" line="28"/>
         <source>About mpz</source>
         <translation>mpz について</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="25"/>
+        <location filename="../../mainmenu.cpp" line="29"/>
         <source>Quit</source>
         <translation>終了</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="26"/>
+        <location filename="../../mainmenu.cpp" line="30"/>
         <source>Got feedback?</source>
         <translation>フィードバックはありますか？</translation>
     </message>
@@ -1086,7 +1086,7 @@
         <translation type="vanished">キーボード ショートカット</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="27"/>
+        <location filename="../../mainmenu.cpp" line="31"/>
         <source>mpd update</source>
         <translation>mpd を更新</translation>
     </message>
@@ -1178,81 +1178,85 @@
         <translation>トラックをフィルタリング</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="215"/>
         <source>Playback follows selection</source>
-        <translation>選択に連動して再生</translation>
+        <translation type="vanished">選択に連動して再生</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="218"/>
+        <location filename="../../mainwindow.cpp" line="467"/>
         <source>Playback follows cursor</source>
         <translation>カーソルに連動して再生</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="225"/>
+        <location filename="../../mainwindow.cpp" line="476"/>
+        <source>Stop after current track</source>
+        <translation>現在のトラックの後に停止</translation>
+    </message>
+    <message>
+        <location filename="../../mainwindow.ui" line="221"/>
         <source>Order:</source>
         <translation>順序 :</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="232"/>
+        <location filename="../../mainwindow.ui" line="228"/>
         <source>global</source>
         <translation>全体</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="239"/>
+        <location filename="../../mainwindow.ui" line="235"/>
         <source>Default playback order</source>
         <translation>デフォルトの再生順序</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="246"/>
+        <location filename="../../mainwindow.ui" line="242"/>
         <source>playlist</source>
         <translation>プレイリスト</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="253"/>
+        <location filename="../../mainwindow.ui" line="249"/>
         <source>Override playback for current playlist</source>
         <translation>現在のプレイリストで再生順序を上書き</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="321"/>
-        <location filename="../../mainwindow.cpp" line="362"/>
+        <location filename="../../mainwindow.cpp" line="322"/>
+        <location filename="../../mainwindow.cpp" line="363"/>
         <source>sequential</source>
         <translation>順次</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="322"/>
-        <location filename="../../mainwindow.cpp" line="361"/>
+        <location filename="../../mainwindow.cpp" line="323"/>
+        <location filename="../../mainwindow.cpp" line="362"/>
         <source>random</source>
         <translation>ランダム</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="323"/>
-        <location filename="../../mainwindow.cpp" line="363"/>
+        <location filename="../../mainwindow.cpp" line="324"/>
+        <location filename="../../mainwindow.cpp" line="364"/>
         <source>sequential (no loop)</source>
         <translation>順次 (繰り返しなし)</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="324"/>
-        <location filename="../../mainwindow.cpp" line="364"/>
+        <location filename="../../mainwindow.cpp" line="325"/>
+        <location filename="../../mainwindow.cpp" line="365"/>
         <source>repeat one</source>
         <translation>1曲繰り返し</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="360"/>
+        <location filename="../../mainwindow.cpp" line="361"/>
         <source>(use global)</source>
         <translation>(全体設定を使用)</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="493"/>
+        <location filename="../../mainwindow.cpp" line="513"/>
         <source>Lock toolbar</source>
         <translation>ツールバーを固定</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="511"/>
+        <location filename="../../mainwindow.cpp" line="531"/>
         <source>Album cover</source>
         <translation>アルバムカバー</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="517"/>
+        <location filename="../../mainwindow.cpp" line="537"/>
         <source>Lyrics</source>
         <translation>歌詞</translation>
     </message>
@@ -1261,23 +1265,23 @@
         <translation type="vanished">ReplayGain…</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="699"/>
-        <location filename="../../mainwindow.cpp" line="703"/>
+        <location filename="../../mainwindow.cpp" line="720"/>
+        <location filename="../../mainwindow.cpp" line="724"/>
         <source>Nothing selected</source>
         <translation>未選択</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="705"/>
+        <location filename="../../mainwindow.cpp" line="726"/>
         <source>Selection total duration</source>
         <translation>選択項目の合計時間</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="717"/>
+        <location filename="../../mainwindow.cpp" line="738"/>
         <source>Update available:</source>
         <translation>アップデートがあります :</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="944"/>
+        <location filename="../../mainwindow.cpp" line="965"/>
         <source>ReplayGain scan</source>
         <translation>ReplayGain スキャン</translation>
     </message>
@@ -1286,7 +1290,7 @@
         <translation type="vanished">ReplayGain: %1 / %2</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="994"/>
+        <location filename="../../mainwindow.cpp" line="1015"/>
         <source>Gains are not applied in mpd mode — mpd has its own replay_gain setting. Analysing and tagging still work.</source>
         <translation>mpd モードではゲインは適用されません — mpd には独自の replay_gain 設定があります。解析とタグ書き込みは動作します。</translation>
     </message>

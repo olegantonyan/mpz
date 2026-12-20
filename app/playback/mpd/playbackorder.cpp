@@ -20,9 +20,10 @@ namespace Playback {
       const bool rng = order == "random";
       const bool norepeat = order == "sequential (no loop)";
       const bool repeat_one = order == "repeat one";
+      const bool stop_after = dispatch->stopAfterCurrent();
 
-      client.setRepeat(repeat_one || !norepeat);
-      client.setSingle(repeat_one);
+      client.setRepeat(!stop_after && (repeat_one || !norepeat));
+      client.setSingle(stop_after || repeat_one);
       client.setRandom(!repeat_one && rng);
       if (playlist) {
         client.resetAllPriorities(); // in case of playback follows cursor

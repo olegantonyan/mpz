@@ -33,6 +33,10 @@ namespace Playback {
     return playbackOrder(playlists->playlistByTrackUid(player_state.playingTrack())) == "repeat one";
   }
 
+  bool Dispatch::stopAfterCurrent() const {
+    return stop_after_current;
+  }
+
   bool Dispatch::isRandomMode(const std::shared_ptr<Playlist::Playlist> &plst) const {
     return playbackOrder(plst) == "random";
   }
@@ -168,6 +172,10 @@ namespace Playback {
 
   void Dispatch::on_trackFinished() {
     consecutive_skips = 0;
+    if (stop_after_current) {
+      emit stop();
+      return;
+    }
     if (repeatOne()) {
       const quint64 uid = player_state.playingTrack();
       auto playlist = playlists->playlistByTrackUid(uid);
@@ -195,9 +203,26 @@ namespace Playback {
     }
   }
 
+  void Dispatch::setStopAfterCurrent(bool on) {
+    if (stop_after_current == on) {
+      return;
+    }
+    stop_after_current = on;
+    emit stopAfterCurrentChanged(on);
+    if (on) {
+      pending_next.clear();
+      emit prepareNext(Track());
+      return;
+    }
+    const quint64 uid = player_state.playingTrack();
+    if (uid != 0 && about_to_finish_uid == uid) {
+      on_aboutToFinish();
+    }
+  }
+
   void Dispatch::on_aboutToFinish() {
     about_to_finish_uid = player_state.playingTrack();
-    if (repeatOne()) {
+    if (repeatOne() || stop_after_current) {
       return;
     }
 
@@ -342,6 +367,10 @@ namespace Playback {
     pending_next.clear();
     about_to_finish_uid = 0;
     player_state.resetPlaying();
+    if (stop_after_current) {
+      stop_after_current = false;
+      emit stopAfterCurrentChanged(false);
+    }
   }
 
   void Dispatch::on_playlistContentChanged() {

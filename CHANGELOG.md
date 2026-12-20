@@ -3,6 +3,7 @@
 ### Added
 
 - Rename and delete files and folders from the library tree context menu. Delete moves them to trash; an option in Settings → Library deletes them permanently instead. Keys in the library tree: F2 renames, Delete runs the chosen delete, Shift+Delete deletes permanently (⌘⌫ and ⌥⌘⌫ on macOS)
+- Stop after current track: a button in the playlist pane, next to "Playback follows cursor". It switches off once playback stops. "Playback follows cursor" is now an icon button too, with its name in the tooltip. Both are also in the main menu and in the macOS Playback menu (#237)
 
 ### Fixed
 

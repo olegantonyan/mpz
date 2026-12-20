@@ -18,6 +18,7 @@
 #include "sort_ui/sortmenu.h"
 #include "ipc/instance.h"
 #include "sleeplock.h"
+#include "icons.h"
 #ifdef ENABLE_DEVICES_MENU
   #include "audio_device_ui/outputdevicebutton.h"
 #endif
@@ -36,6 +37,7 @@
 #include <QPointer>
 #include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QtGlobal>
 
 #if defined(MPRIS_ENABLE)
@@ -152,6 +154,8 @@ private:
   SlidingBanner *banner = nullptr;
   QToolBar *controls_toolbar = nullptr;
   QAction *lock_toolbar_action = nullptr;
+  QAction *follow_cursor_action = nullptr;
+  QAction *stop_after_current_action = nullptr;
   QDockWidget *cover_dock = nullptr;
   QDockWidget *lyrics_dock = nullptr;
   CoverArt::Widget *cover_widget = nullptr;
@@ -170,7 +174,9 @@ private:
   void setupOrderCombobox();
   void setupPerPlaylistOrderCombobox();
   void applyRepeatOneChange(bool was_repeat_one);
-  void setupFollowCursorCheckbox();
+  QAction *createToggleAction(const QString &text, Icons::Icon icon, QToolButton *button);
+  void setupFollowCursorButton();
+  void setupStopAfterCurrentButton();
   void setupVolumeControl();
   void setupControlsToolBar();
   void setupDockWidgets();

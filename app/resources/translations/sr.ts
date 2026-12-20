@@ -202,61 +202,61 @@
 <context>
     <name>DirectoryUi::DirectoryContextMenu</name>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="59"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="119"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="85"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="143"/>
         <source>Clear filter</source>
         <translation>Обриши филтер</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="61"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="121"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="87"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="145"/>
         <source>Create new playlist</source>
         <translation>Креирајте нову листу песама</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="63"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="124"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="89"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="148"/>
         <source>Append to current playlist</source>
         <translation>Додај у тренутну плејлисту</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="65"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="91"/>
         <source>Open station homepage</source>
         <translation>Отвори веб страницу станице</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="67"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="93"/>
         <source>Edit stations...</source>
         <translation>Уреди станице…</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="126"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="150"/>
         <source>Open in file manager</source>
         <translation>Отворите у менаџеру датотека</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="128"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="152"/>
         <source>Rename…</source>
         <translation>Преименуј…</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="130"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="155"/>
         <source>Delete permanently…</source>
         <translation>Трајно обриши…</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="130"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="232"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="155"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="284"/>
         <source>Move to trash</source>
         <translation>Премести у смеће</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="178"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="231"/>
         <source>Delete “%1” permanently?</source>
         <translation>Трајно обрисати „%1“?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="179"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="232"/>
         <source>Delete %n items permanently?</source>
         <translation>
             <numerusform>Трајно обрисати %n ставку?</numerusform>
@@ -265,56 +265,56 @@
         </translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="180"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="232"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="233"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="284"/>
         <source>Delete permanently</source>
         <translation>Трајно обриши</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="181"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="234"/>
         <source>This cannot be undone.</source>
         <translation>Ово се не може опозвати.</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="185"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="238"/>
         <source>Delete</source>
         <translation>Обриши</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="195"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="200"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="205"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="209"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="248"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="253"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="258"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="262"/>
         <source>Rename</source>
         <translation>Преименуј</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="195"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="248"/>
         <source>New name:</source>
         <translation>Ново име:</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="200"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="253"/>
         <source>A name cannot contain / or \.</source>
         <translation>Име не може да садржи / или \.</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="205"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="258"/>
         <source>“%1” already exists.</source>
         <translation>„%1“ већ постоји.</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="209"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="262"/>
         <source>Could not rename “%1”.</source>
         <translation>Није могуће преименовати „%1“.</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="233"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="285"/>
         <source>Could not delete:</source>
         <translation>Није могуће обрисати:</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="233"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="285"/>
         <source>Could not move to trash:</source>
         <translation>Није могуће преместити у смеће:</translation>
     </message>
@@ -1051,37 +1051,37 @@
         <translation type="vanished">ReplayGain…</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="20"/>
+        <location filename="../../mainmenu.cpp" line="24"/>
         <source>Settings</source>
         <translation>Подешавања</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="21"/>
+        <location filename="../../mainmenu.cpp" line="25"/>
         <source>Equalizer</source>
         <translation>Еквилајзер</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="22"/>
+        <location filename="../../mainmenu.cpp" line="26"/>
         <source>ReplayGain</source>
         <translation>ReplayGain</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="23"/>
+        <location filename="../../mainmenu.cpp" line="27"/>
         <source>Playback log</source>
         <translation>Дневник репродукције</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="24"/>
+        <location filename="../../mainmenu.cpp" line="28"/>
         <source>About mpz</source>
         <translation>О mpz</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="25"/>
+        <location filename="../../mainmenu.cpp" line="29"/>
         <source>Quit</source>
         <translation>Изађи</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="26"/>
+        <location filename="../../mainmenu.cpp" line="30"/>
         <source>Got feedback?</source>
         <translation>Имате повратне информације?</translation>
     </message>
@@ -1090,7 +1090,7 @@
         <translation type="vanished">Пречице на тастатури</translation>
     </message>
     <message>
-        <location filename="../../mainmenu.cpp" line="27"/>
+        <location filename="../../mainmenu.cpp" line="31"/>
         <source>mpd update</source>
         <translation>Ажурирај mpd базу</translation>
     </message>
@@ -1182,81 +1182,85 @@
         <translation>Филтер нумера</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="215"/>
         <source>Playback follows selection</source>
-        <translation>Репродукција следи избор</translation>
+        <translation type="vanished">Репродукција следи избор</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="218"/>
+        <location filename="../../mainwindow.cpp" line="467"/>
         <source>Playback follows cursor</source>
         <translation>Репродукција прати курсор</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="225"/>
+        <location filename="../../mainwindow.cpp" line="476"/>
+        <source>Stop after current track</source>
+        <translation>Заустави после тренутне нумере</translation>
+    </message>
+    <message>
+        <location filename="../../mainwindow.ui" line="221"/>
         <source>Order:</source>
         <translation>Редослед:</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="232"/>
+        <location filename="../../mainwindow.ui" line="228"/>
         <source>global</source>
         <translation>глобално</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="239"/>
+        <location filename="../../mainwindow.ui" line="235"/>
         <source>Default playback order</source>
         <translation>Подразумевани редослед репродукције</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="246"/>
+        <location filename="../../mainwindow.ui" line="242"/>
         <source>playlist</source>
         <translation>плејлиста</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.ui" line="253"/>
+        <location filename="../../mainwindow.ui" line="249"/>
         <source>Override playback for current playlist</source>
         <translation>Замени репродукцију за тренутну листу песама</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="321"/>
-        <location filename="../../mainwindow.cpp" line="362"/>
+        <location filename="../../mainwindow.cpp" line="322"/>
+        <location filename="../../mainwindow.cpp" line="363"/>
         <source>sequential</source>
         <translation>секвенцијално</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="322"/>
-        <location filename="../../mainwindow.cpp" line="361"/>
+        <location filename="../../mainwindow.cpp" line="323"/>
+        <location filename="../../mainwindow.cpp" line="362"/>
         <source>random</source>
         <translation>насумично</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="323"/>
-        <location filename="../../mainwindow.cpp" line="363"/>
+        <location filename="../../mainwindow.cpp" line="324"/>
+        <location filename="../../mainwindow.cpp" line="364"/>
         <source>sequential (no loop)</source>
         <translation>секвенцијално (нема понављања)</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="324"/>
-        <location filename="../../mainwindow.cpp" line="364"/>
+        <location filename="../../mainwindow.cpp" line="325"/>
+        <location filename="../../mainwindow.cpp" line="365"/>
         <source>repeat one</source>
         <translation>понављање једне песме</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="360"/>
+        <location filename="../../mainwindow.cpp" line="361"/>
         <source>(use global)</source>
         <translation>(користи глобално)</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="493"/>
+        <location filename="../../mainwindow.cpp" line="513"/>
         <source>Lock toolbar</source>
         <translation>Закључај траку с алаткама</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="511"/>
+        <location filename="../../mainwindow.cpp" line="531"/>
         <source>Album cover</source>
         <translation>Омот албума</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="517"/>
+        <location filename="../../mainwindow.cpp" line="537"/>
         <source>Lyrics</source>
         <translation>Текст песме</translation>
     </message>
@@ -1265,23 +1269,23 @@
         <translation type="vanished">ReplayGain…</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="699"/>
-        <location filename="../../mainwindow.cpp" line="703"/>
+        <location filename="../../mainwindow.cpp" line="720"/>
+        <location filename="../../mainwindow.cpp" line="724"/>
         <source>Nothing selected</source>
         <translation>Ништа није изабрано</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="705"/>
+        <location filename="../../mainwindow.cpp" line="726"/>
         <source>Selection total duration</source>
         <translation>Укупно трајање избора</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="717"/>
+        <location filename="../../mainwindow.cpp" line="738"/>
         <source>Update available:</source>
         <translation>Доступно ажурирање:</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="944"/>
+        <location filename="../../mainwindow.cpp" line="965"/>
         <source>ReplayGain scan</source>
         <translation>ReplayGain скенирање</translation>
     </message>
@@ -1290,7 +1294,7 @@
         <translation type="vanished">ReplayGain: %1 / %2</translation>
     </message>
     <message>
-        <location filename="../../mainwindow.cpp" line="994"/>
+        <location filename="../../mainwindow.cpp" line="1015"/>
         <source>Gains are not applied in mpd mode — mpd has its own replay_gain setting. Analysing and tagging still work.</source>
         <translation>У mpd режиму појачање се не примењује — mpd има сопствену replay_gain поставку. Анализа и уписивање ознака и даље раде.</translation>
     </message>

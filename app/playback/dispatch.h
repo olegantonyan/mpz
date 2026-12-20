@@ -17,6 +17,7 @@ namespace Playback {
     PlayerState &state();
     QString playbackOrder(const std::shared_ptr<Playlist::Playlist> &plst) const;
     bool repeatOne() const;
+    bool stopAfterCurrent() const;
 
   signals:
     void play(const Track &track);
@@ -25,12 +26,14 @@ namespace Playback {
     void trackChangedQueryComplete(const Track &track);
     void prepareNext(const Track &track);
     void noTrackToStart();
+    void stopAfterCurrentChanged(bool on);
 
   public slots:
     void on_nextRequested(bool no_progress = false);
     void on_trackFinished();
     void on_repeatOneEnabled();
     void on_repeatOneDisabled();
+    void setStopAfterCurrent(bool on);
     void on_aboutToFinish();
     void on_prevRequested();
     void on_startRequested();
@@ -54,6 +57,7 @@ namespace Playback {
     int consecutive_skips = 0;
     quint64 about_to_finish_uid = 0; // playing track whose aboutToFinish was already received
     bool pending_random_mode = false; // random-mode flag captured when the pending pick was pre-committed
+    bool stop_after_current = false;
   };
 }
 

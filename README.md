@@ -33,6 +33,7 @@ In version 2.0.0 an experimental [mpd](https://musicpd.org) client mode was adde
 - Dynamic range meter: per-track and album DR log, in the foobar2000 Dynamic Range Meter format
 - Cover art and lyrics with opt-in online sources
 - Playback order per playlist and global: sequential, random, repeat one, or no-loop
+- Stop after current track
 - Track sorting presets
 - Global media-key hotkeys and editable keyboard shortcuts
 - Media/OS integration: MPRIS on Linux (remote control, e.g. via [KDE Connect](https://kdeconnect.kde.org/)), SMTC and taskbar controls on Windows, Now Playing and native menu/Dock on macOS, system tray / macOS menu bar

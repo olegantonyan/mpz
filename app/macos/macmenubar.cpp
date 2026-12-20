@@ -23,7 +23,7 @@
 
 MacMenuBar::MacMenuBar(MainWindow *win, Config::Global &global_c, Config::Local &local_c,
                        Shortcuts *shortcuts, Playback::Controller *player, ModusOperandi &modus,
-                       SortUi::SortMenu *sort_menu, QAction *cover_toggle, QAction *lyrics_toggle, QAction *lock_toggle) :
+                       SortUi::SortMenu *sort_menu, QAction *cover_toggle, QAction *lyrics_toggle, QAction *lock_toggle, QAction *follow_cursor_toggle, QAction *stop_after_current_toggle) :
   QObject(win), window(win), global_conf(global_c), local_conf(local_c), modus_operandi(modus) {
   auto *bar = window->menuBar();
 
@@ -65,6 +65,11 @@ MacMenuBar::MacMenuBar(MainWindow *win, Config::Global &global_c, Config::Local 
   auto *prev_action = playback->addAction(tr("Previous Track"));
   shortcut_actions << qMakePair(Shortcuts::Action::Prev, prev_action);
   connect(prev_action, &QAction::triggered, shortcuts, &Shortcuts::prev);
+
+  playback->addSeparator();
+
+  playback->addAction(follow_cursor_toggle);
+  playback->addAction(stop_after_current_toggle);
 
   auto update_now_playing = [now_playing, now_playing_sep](const Track &track) {
     const QString text = track.shortText();

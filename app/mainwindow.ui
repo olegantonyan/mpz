@@ -210,14 +210,10 @@
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="followCursorCheckBox">
-            <property name="toolTip">
-             <string>Playback follows selection</string>
-            </property>
-            <property name="text">
-             <string>Playback follows cursor</string>
-            </property>
-           </widget>
+           <widget class="QToolButton" name="followCursorButton"/>
+          </item>
+          <item>
+           <widget class="QToolButton" name="stopAfterCurrentButton"/>
           </item>
           <item>
            <widget class="QLabel" name="label">

@@ -11,15 +11,12 @@
 #include "trayicon.h"
 
 #include <QAction>
-#include <QCheckBox>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QToolBar>
 #include <QLineEdit>
 #include <QListView>
 #include <QStatusBar>
-#include <QStyle>
-#include <QStyleOptionButton>
 #include <QTableView>
 #include <QToolButton>
 #include <QTreeView>
@@ -37,11 +34,6 @@ namespace {
     QTest::newRow("repeat one") << int(Playlist::Playlist::RepeatOne);
   }
 
-  QPoint checkboxIndicator(QCheckBox *box) {
-    QStyleOptionButton opt;
-    opt.initFrom(box);
-    return box->style()->subElementRect(QStyle::SE_CheckBoxIndicator, &opt, box).center();
-  }
 }
 
 // One window for the whole binary: Config::Global, Config::Local and ModusOperandi are single-instance guarded, and CoverArt::Covers is a
@@ -54,6 +46,8 @@ private slots:
   void cleanupTestCase();
   void buildsWithControlsAndViews();
   void followCursorClickWritesConfig();
+  void stopAfterCurrentUnchecksWhenPlaybackStops();
+  void stopAfterCurrentStopsAtTheTrackEnd();
   void orderComboBoxKeyboardWritesConfig();
   void perPlaylistOrderListsEveryOrder();
   void perPlaylistOrderFollowsTheSelectedPlaylist_data();
@@ -148,14 +142,63 @@ void TestMainWindow::buildsWithControlsAndViews() {
 }
 
 void TestMainWindow::followCursorClickWritesConfig() {
-  auto *box = window->findChild<QCheckBox *>(QStringLiteral("followCursorCheckBox"));
-  QVERIFY(box != nullptr);
-  const bool expected = !box->isChecked();
+  auto *button = window->findChild<QToolButton *>(QStringLiteral("followCursorButton"));
+  QVERIFY(button != nullptr);
+  const bool expected = !button->isChecked();
 
-  QTest::mouseClick(box, Qt::LeftButton, Qt::NoModifier, checkboxIndicator(box));
+  QTest::mouseClick(button, Qt::LeftButton);
 
-  QCOMPARE(box->isChecked(), expected);
+  QCOMPARE(button->isChecked(), expected);
   QCOMPARE(global->playbackFollowCursor(), expected);
+}
+
+void TestMainWindow::stopAfterCurrentUnchecksWhenPlaybackStops() {
+  auto *button = window->findChild<QToolButton *>(QStringLiteral("stopAfterCurrentButton"));
+  auto *player = window->findChild<Playback::Controller *>();
+  QVERIFY(button != nullptr);
+  QVERIFY(!button->isChecked());
+
+  QTest::mouseClick(button, Qt::LeftButton);
+  QVERIFY(button->isChecked());
+
+  emit player->stopped();
+  QVERIFY(!button->isChecked());
+}
+
+void TestMainWindow::stopAfterCurrentStopsAtTheTrackEnd() {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  if (QMediaDevices::defaultAudioOutput().isNull()) {
+    QSKIP("Requires an audio output device");
+  }
+#endif
+
+  constexpr quint32 rate = 44100;
+  const QString path = config.path() + "/stop-after-current.wav";
+  QVERIFY(GuiTest::writeSilence(path, 19846));
+
+  auto *order = window->findChild<QComboBox *>("orderComboBox");
+  auto *playlists = window->findChild<PlaylistsUi::Controller *>();
+  auto *player = window->findChild<Playback::Controller *>();
+  auto *button = window->findChild<QToolButton *>(QStringLiteral("stopAfterCurrentButton"));
+  const Track first(path, 0, "test", "test", "first", 1, 2000, 450, 1, 0, rate);
+  const Track second(QStringLiteral(AUDIO_FIXTURES_DIR "/silence.flac"), 0,
+                     "test", "test", "second", 2, 2000, 200, 1, 0, rate);
+  order->setCurrentText("sequential");
+  auto playlist = createSelectedPlaylist({first, second}, "stop-after-current");
+  QVERIFY(playlist);
+
+  player->setVolume(0);
+  QSignalSpy started(player, &Playback::Controller::started);
+  QSignalSpy stopped(player, &Playback::Controller::stopped);
+  button->click();
+  QVERIFY(button->isChecked());
+  emit playlists->doubleclicked(playlist);
+
+  QTRY_VERIFY_WITH_TIMEOUT(stopped.count() >= 1, 5000);
+  QCOMPARE(started.count(), 1);
+  QCOMPARE(started.at(0).first().value<Track>().uid(), first.uid());
+  QVERIFY(!button->isChecked());
+  QVERIFY(player->isStopped());
 }
 
 void TestMainWindow::orderComboBoxKeyboardWritesConfig() {

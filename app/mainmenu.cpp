@@ -10,6 +10,10 @@ MainMenu::MainMenu(QToolButton *btn, Config::Global &global_c, Config::Local &lo
   connect(button, &QToolButton::clicked, this, &MainMenu::on_open);
 }
 
+void MainMenu::setPlaybackActions(const QList<QAction *> &actions) {
+  playback_actions = actions;
+}
+
 void MainMenu::setViewActions(const QList<QAction *> &actions) {
   view_actions = actions;
 }
@@ -50,6 +54,12 @@ void MainMenu::on_open() {
   menu.addAction(&equalizer);
   menu.addAction(&replaygain);
 #endif
+  if (!playback_actions.isEmpty()) {
+    menu.addSeparator();
+    for (auto *action : std::as_const(playback_actions)) {
+      menu.addAction(action);
+    }
+  }
   if (!view_actions.isEmpty()) {
     menu.addSeparator();
     for (auto *action : std::as_const(view_actions)) {
