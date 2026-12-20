@@ -2,6 +2,7 @@
 
 #include "coverart/online/providerchain.h"
 #include "lyrics/providerchain.h"
+#include "move_to_trash.h"
 #include "playlist_ui/columnsconfig.h"
 #include "settings_ui/settingsdialog.h"
 #include "shortcuts.h"
@@ -26,6 +27,7 @@ private slots:
   void init();
   void cleanup();
   void applyPersistsTheCheckboxes();
+  void deletePermanentlyDefaultsOffAndPersists();
   void bufferIsShownInKibAndStoredInBytes();
   void rowHeightOverrideStoresZeroWhenOff();
   void columnsRoundTripThroughTheTable();
@@ -126,6 +128,21 @@ void TestSettingsDialog::applyPersistsTheCheckboxes() {
   QCOMPARE(global->stopWhenTrackRemoved(), true);
   QCOMPARE(global->showPlaylistHeaders(), expected_headers);
   QCOMPARE(global->singleInstance(), true);
+}
+
+void TestSettingsDialog::deletePermanentlyDefaultsOffAndPersists() {
+  if (!trashSupported()) {
+    QSKIP("no trash on this Qt");
+  }
+  SettingsDialog dlg(*global, *local, shortcuts.get());
+  auto *permanent = checkbox(dlg, "Delete files permanently instead of moving to trash");
+  QVERIFY(permanent != nullptr);
+  QCOMPARE(permanent->isChecked(), false);
+
+  permanent->setChecked(true);
+  apply(dlg);
+
+  QCOMPARE(global->libraryDeletePermanently(), true);
 }
 
 void TestSettingsDialog::bufferIsShownInKibAndStoredInBytes() {

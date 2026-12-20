@@ -1,5 +1,6 @@
 #include "directorycontextmenu.h"
 #include "icons.h"
+#include "move_to_trash.h"
 
 #include <QMenu>
 #include <QAction>
@@ -7,9 +8,40 @@
 #include <QClipboard>
 #include <QApplication>
 #include <QUrl>
+#include <QFileInfo>
+#include <QInputDialog>
+#include <QMessageBox>
+#include <QPushButton>
+
+#include <algorithm>
+#include <utility>
+
+namespace {
+  QStringList outermostPaths(QStringList paths) {
+    paths.removeDuplicates();
+    QStringList result;
+    for (const auto &path : std::as_const(paths)) {
+      const bool nested = std::any_of(paths.cbegin(), paths.cend(), [&path](const QString &other) {
+        return path.startsWith(other + '/');
+      });
+      if (!nested) {
+        result << path;
+      }
+    }
+    return result;
+  }
+
+  QStringList fileNames(const QStringList &paths) {
+    QStringList result;
+    for (const auto &path : paths) {
+      result << QFileInfo(path).fileName();
+    }
+    return result;
+  }
+}
 
 namespace DirectoryUi {
-  DirectoryContextMenu::DirectoryContextMenu(DirectoryModel::Proxy *m, QTreeView *v, QLineEdit *s, QObject *parent) : QObject(parent), model(m), view(v), search(s) {
+  DirectoryContextMenu::DirectoryContextMenu(DirectoryModel::Proxy *m, QTreeView *v, QLineEdit *s, Config::Global &global_cfg, QObject *parent) : QObject(parent), model(m), view(v), search(s), global_conf(global_cfg) {
     Q_ASSERT(model);
     Q_ASSERT(view);
     Q_ASSERT(search);
@@ -74,8 +106,11 @@ namespace DirectoryUi {
       return;
     }
     QList<QDir> selected_dirs;
+    QStringList selected_paths;
     for (const auto &i : view->selectionModel()->selectedRows()) {
-      selected_dirs << QDir(model->filePath(i));
+      const auto path = model->filePath(i);
+      selected_dirs << QDir(path);
+      selected_paths << path;
     }
 
     auto filepath = QDir(model->filePath(index));
@@ -90,6 +125,10 @@ namespace DirectoryUi {
     append_to_playlist.setIcon(Icons::get(Icons::Icon::AddToPlaylist));
     QAction open_in_filemanager(tr("Open in file manager"));
     open_in_filemanager.setIcon(Icons::get(Icons::Icon::FolderReveal));
+    QAction rename(tr("Rename…"));
+    rename.setIcon(Icons::get(Icons::Icon::Edit));
+    QAction remove(deletesPermanently() ? tr("Delete permanently…") : tr("Move to trash"));
+    remove.setIcon(Icons::get(Icons::Icon::Trash));
 
     connect(&create_playlist, &QAction::triggered, this, [&]() {
       emit createNewPlaylist(selected_dirs);
@@ -99,6 +138,12 @@ namespace DirectoryUi {
     });
     connect(&open_in_filemanager, &QAction::triggered, [&]() {
       QDesktopServices::openUrl(QUrl::fromLocalFile(filepath.absolutePath()));
+    });
+    connect(&rename, &QAction::triggered, this, [&]() {
+      renameEntry(selected_paths.first());
+    });
+    connect(&remove, &QAction::triggered, this, [&]() {
+      deleteEntries(selected_paths);
     });
     if (!search->text().isEmpty()) {
       connect(&clear_filter, &QAction::triggered, this, [&]() {
@@ -113,6 +158,79 @@ namespace DirectoryUi {
     if (model->modus_operandi.get() == ModusOperandi::MODUS_LOCALFS) {
       menu.addAction(&open_in_filemanager);
     }
+    if (model->fileOperationsAvailable() && !selected_paths.isEmpty()) {
+      menu.addSeparator();
+      if (selected_paths.size() == 1) {
+        menu.addAction(&rename);
+      }
+      menu.addAction(&remove);
+    }
     menu.exec(view->viewport()->mapToGlobal(pos));
+  }
+
+  bool DirectoryContextMenu::deletesPermanently() const {
+    return !trashSupported() || global_conf.libraryDeletePermanently();
+  }
+
+  bool DirectoryContextMenu::confirmPermanentDelete(const QStringList &paths) const {
+    const QStringList names = fileNames(paths);
+    const QString question = names.size() == 1
+      ? tr("Delete “%1” permanently?").arg(names.first())
+      : tr("Delete %n items permanently?", nullptr, names.size());
+    QMessageBox box(QMessageBox::Warning, tr("Delete permanently"), question, QMessageBox::NoButton, view);
+    box.setInformativeText(tr("This cannot be undone."));
+    if (names.size() > 1) {
+      box.setDetailedText(names.join('\n'));
+    }
+    auto *confirm = box.addButton(tr("Delete"), QMessageBox::DestructiveRole);
+    box.setDefaultButton(box.addButton(QMessageBox::Cancel));
+    box.exec();
+    return box.clickedButton() == confirm;
+  }
+
+  void DirectoryContextMenu::renameEntry(const QString &path) {
+    const QFileInfo info(path);
+    const QString old_name = info.fileName();
+    bool ok = false;
+    const QString name = QInputDialog::getText(view, tr("Rename"), tr("New name:"), QLineEdit::Normal, old_name, &ok).trimmed();
+    if (!ok || name.isEmpty() || name == old_name) {
+      return;
+    }
+    if (name.contains('/') || name.contains('\\')) {
+      QMessageBox::warning(view, tr("Rename"), tr("A name cannot contain / or \\."));
+      return;
+    }
+    const bool case_only = name.compare(old_name, Qt::CaseInsensitive) == 0;
+    if (!case_only && QFileInfo::exists(info.dir().filePath(name))) {
+      QMessageBox::warning(view, tr("Rename"), tr("“%1” already exists.").arg(name));
+      return;
+    }
+    if (!model->renameFile(path, name)) {
+      QMessageBox::warning(view, tr("Rename"), tr("Could not rename “%1”.").arg(old_name));
+    }
+  }
+
+  void DirectoryContextMenu::deleteEntries(const QStringList &paths) {
+    const QStringList targets = outermostPaths(paths);
+    if (targets.isEmpty()) {
+      return;
+    }
+    const bool permanent = deletesPermanently();
+    if (permanent && !confirmPermanentDelete(targets)) {
+      return;
+    }
+    QStringList failed;
+    for (const auto &path : targets) {
+      const bool ok = permanent ? model->removeFile(path) : moveToTrash(path);
+      if (!ok) {
+        failed << path;
+      }
+    }
+    if (failed.isEmpty()) {
+      return;
+    }
+    const QString title = permanent ? tr("Delete permanently") : tr("Move to trash");
+    const QString text = permanent ? tr("Could not delete:") : tr("Could not move to trash:");
+    QMessageBox::warning(view, title, text + "\n\n" + fileNames(failed).join('\n'));
   }
 }

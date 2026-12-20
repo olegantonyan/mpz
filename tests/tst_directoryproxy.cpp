@@ -27,6 +27,9 @@ private slots:
   void mimeData_isNullWithoutIndexes();
   void supportedDragActions_isCopy();
   void sortBy_ignoresAnUnknownDirection();
+  void renameFile_renamesOnDiskAndInTheTree();
+  void removeFile_deletesANonEmptyDirectory();
+  void fileOperations_onlyInTheLocalLibrary();
 
 private:
   QTemporaryDir cfg;
@@ -37,7 +40,7 @@ private:
   std::unique_ptr<ModusOperandi> modus;
   std::unique_ptr<Proxy> proxy;
 
-  QModelIndex childNamed(const QString &name) const;
+  QModelIndex childNamed(const QString &name, const QModelIndex &parent = QModelIndex()) const;
 };
 
 void TestDirectoryProxy::initTestCase() {
@@ -69,8 +72,8 @@ void TestDirectoryProxy::init() {
   QVERIFY(loaded.wait());
 }
 
-QModelIndex TestDirectoryProxy::childNamed(const QString &name) const {
-  const QModelIndex root = proxy->rootIndex();
+QModelIndex TestDirectoryProxy::childNamed(const QString &name, const QModelIndex &parent) const {
+  const QModelIndex root = parent.isValid() ? parent : proxy->rootIndex();
   for (int i = 0; i < proxy->rowCount(root); i++) {
     const QModelIndex idx = proxy->index(i, 0, root);
     if (QFileInfo(proxy->filePath(idx)).fileName() == name) {
@@ -153,6 +156,51 @@ void TestDirectoryProxy::sortBy_ignoresAnUnknownDirection() {
   proxy->sortBy("-date");
   proxy->sortBy("sideways");
   QCOMPARE(proxy->rowCount(proxy->rootIndex()), 3);
+}
+
+void TestDirectoryProxy::renameFile_renamesOnDiskAndInTheTree() {
+  const QString before = library.filePath("rock/old");
+  const QString after = library.filePath("rock/new");
+  QVERIFY(QDir().mkpath(before));
+
+  QVERIFY(proxy->renameFile(before, "new"));
+  QVERIFY(!QFileInfo::exists(before));
+  QVERIFY(QFileInfo(after).isDir());
+  QTRY_VERIFY(childNamed("new", childNamed("rock")).isValid());
+
+  QVERIFY(QDir(after).removeRecursively());
+}
+
+void TestDirectoryProxy::removeFile_deletesANonEmptyDirectory() {
+  const QString album = library.filePath("rock/album");
+  QVERIFY(QDir().mkpath(album));
+  QFile track(album + "/track.mp3");
+  QVERIFY(track.open(QIODevice::WriteOnly));
+  track.close();
+
+  QVERIFY(proxy->removeFile(album));
+  QVERIFY(!QFileInfo::exists(album));
+}
+
+void TestDirectoryProxy::fileOperations_onlyInTheLocalLibrary() {
+  const QString dir = library.filePath("rock/keep");
+  QVERIFY(QDir().mkpath(dir));
+  QVERIFY(proxy->fileOperationsAvailable());
+
+  proxy->setRadioActive(true);
+  QVERIFY(!proxy->fileOperationsAvailable());
+  QVERIFY(!proxy->renameFile(dir, "other"));
+  QVERIFY(!proxy->removeFile(dir));
+  proxy->setRadioActive(false);
+
+  modus->set(ModusOperandi::MODUS_MPD);
+  QVERIFY(!proxy->fileOperationsAvailable());
+  QVERIFY(!proxy->renameFile(dir, "other"));
+  QVERIFY(!proxy->removeFile(dir));
+  modus->set(ModusOperandi::MODUS_LOCALFS);
+
+  QVERIFY(QFileInfo(dir).isDir());
+  QVERIFY(QDir(dir).removeRecursively());
 }
 
 QTEST_MAIN(TestDirectoryProxy)

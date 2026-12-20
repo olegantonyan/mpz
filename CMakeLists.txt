@@ -153,6 +153,7 @@ set(PROJECT_SOURCES
   app/sandboxnotice.cpp
   app/track.cpp
   app/reveal_in_filemanager.cpp
+  app/move_to_trash.cpp
   app/trayicon.cpp
   app/volumecontrol.cpp
   app/playback/stream.cpp

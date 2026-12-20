@@ -17,6 +17,8 @@ private slots:
   void gaplessCacheSizeMb_roundTrips();
   void crossfade_defaultsOff();
   void crossfade_roundTrips();
+  void libraryDeletePermanently_defaultsOff();
+  void libraryDeletePermanently_roundTrips();
   void lyricsProviders_defaultsToEmpty();
   void lyricsProviders_ignoresMalformedValue();
   void lyricsProviders_keepsLegacyBuiltinEntries();
@@ -96,6 +98,21 @@ void TestGlobalConfig::crossfade_defaultsOff() {
   QCOMPARE(g.crossfadeSkipAlbum(), false);
   QCOMPARE(g.mixRamp(), false);
   QCOMPARE(g.mixRampDb(), std::optional<int>());
+}
+
+void TestGlobalConfig::libraryDeletePermanently_defaultsOff() {
+  Config::Global g;
+  QCOMPARE(g.libraryDeletePermanently(), false);
+}
+
+void TestGlobalConfig::libraryDeletePermanently_roundTrips() {
+  {
+    Config::Global g;
+    g.saveLibraryDeletePermanently(true);
+    g.sync();
+  }
+  Config::Global reloaded;
+  QCOMPARE(reloaded.libraryDeletePermanently(), true);
 }
 
 void TestGlobalConfig::crossfade_roundTrips() {

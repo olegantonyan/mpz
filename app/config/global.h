@@ -105,6 +105,9 @@ namespace Config {
     QString libraryFilterScope() const;
     void saveLibraryFilterScope(const QString &arg);
 
+    bool libraryDeletePermanently() const;
+    void saveLibraryDeletePermanently(bool arg);
+
     QString replayGainMode() const;
     void saveReplayGainMode(const QString &arg);
 

@@ -36,6 +36,10 @@ namespace DirectoryUi {
       QString displayName(const QModelIndex &index) const;
       bool isStation(const QModelIndex &index) const;
 
+      bool fileOperationsAvailable() const;
+      bool renameFile(const QString &path, const QString &name);
+      bool removeFile(const QString &path);
+
       Qt::ItemFlags flags(const QModelIndex &index) const override;
       QMimeData *mimeData(const QModelIndexList &indexes) const override;
       Qt::DropActions supportedDragActions() const override;

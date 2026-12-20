@@ -339,6 +339,14 @@ namespace Config {
     storage.set("library_filter_scope", Config::Value(arg));
   }
 
+  bool Global::libraryDeletePermanently() const {
+    return storage.get("library_delete_permanently").get<bool>();
+  }
+
+  void Global::saveLibraryDeletePermanently(bool arg) {
+    storage.set("library_delete_permanently", Config::Value(arg));
+  }
+
   QString Global::replayGainMode() const {
     return storage.get("replay_gain_mode").get<QString>();
   }

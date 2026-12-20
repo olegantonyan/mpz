@@ -89,7 +89,7 @@ namespace DirectoryUi {
 
     search->setClearButtonEnabled(true);
 
-    context_menu = new DirectoryContextMenu(model, view, search, this);
+    context_menu = new DirectoryContextMenu(model, view, search, global_conf, this);
     connect(context_menu, &DirectoryContextMenu::createNewPlaylist, this, &Controller::on_createNewPlaylist);
     connect(context_menu, &DirectoryContextMenu::appendToCurrentPlaylist, this, &Controller::appendToCurrentPlaylist);
     connect(context_menu, &DirectoryContextMenu::createNewPlaylistFromTracks, this, &Controller::createNewPlaylistFromTracks);

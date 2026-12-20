@@ -14,6 +14,7 @@ namespace DirectoryUi {
 
       void loadAsync(const QString &path);
       QModelIndex rootIndex() const;
+      bool rename(const QModelIndex &index, const QString &name);
 
       // QAbstractItemModel interface
       int columnCount(const QModelIndex &parent) const;

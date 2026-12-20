@@ -58,6 +58,7 @@ private:
   QComboBox *combo_color_scheme = nullptr;
 
   QComboBox *combo_library_filter_scope = nullptr;
+  QCheckBox *check_library_delete_permanently = nullptr;
 
   QTableWidget *table_columns = nullptr;
   QListWidget *list_lyrics = nullptr;

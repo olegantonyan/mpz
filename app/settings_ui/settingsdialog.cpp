@@ -5,6 +5,7 @@
 #include "coverart/online/providerchain.h"
 #include "lyrics/cache.h"
 #include "lyrics/providerchain.h"
+#include "move_to_trash.h"
 #ifdef ENABLE_GAPLESS
   #include "playback/gapless/crossfade.h"
 #endif
@@ -355,6 +356,12 @@ QWidget *SettingsDialog::buildGeneralTab() {
   lfs_row->addWidget(combo_library_filter_scope);
   lfs_row->addStretch();
   lv->addLayout(lfs_row);
+
+  if (trashSupported()) {
+    check_library_delete_permanently = new QCheckBox(tr("Delete files permanently instead of moving to trash"));
+    check_library_delete_permanently->setChecked(global_conf.libraryDeletePermanently());
+    lv->addWidget(check_library_delete_permanently);
+  }
 
   vbox->addWidget(gb_library);
 
@@ -861,6 +868,9 @@ void SettingsDialog::apply() {
 
   // Library
   global_conf.saveLibraryFilterScope(combo_library_filter_scope->currentData().toString());
+  if (check_library_delete_permanently) {
+    global_conf.saveLibraryDeletePermanently(check_library_delete_permanently->isChecked());
+  }
 
   // Columns
   global_conf.saveColumnsConfig(collectColumns());

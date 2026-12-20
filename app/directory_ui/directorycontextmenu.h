@@ -2,6 +2,7 @@
 #define DIRECTORYCONTEXTMENU_H
 
 #include "directorymodel/proxy.h"
+#include "config/global.h"
 #include "track.h"
 #include "playlist/playlist.h"
 
@@ -12,12 +13,13 @@
 #include <memory>
 #include <QAction>
 #include <QDir>
+#include <QStringList>
 
 namespace DirectoryUi {
   class DirectoryContextMenu : public QObject {
     Q_OBJECT
   public:
-    explicit DirectoryContextMenu(DirectoryModel::Proxy *model, QTreeView *view, QLineEdit *seacrh, QObject *parent = nullptr);
+    explicit DirectoryContextMenu(DirectoryModel::Proxy *model, QTreeView *view, QLineEdit *seacrh, Config::Global &global_cfg, QObject *parent = nullptr);
 
   public slots:
     void show(const QPoint &pos);
@@ -31,10 +33,15 @@ namespace DirectoryUi {
 
   private:
     void showRadioMenu(const QPoint &pos, const QModelIndex &index);
+    bool deletesPermanently() const;
+    bool confirmPermanentDelete(const QStringList &paths) const;
+    void renameEntry(const QString &path);
+    void deleteEntries(const QStringList &paths);
 
     DirectoryModel::Proxy *model;
     QTreeView *view;
     QLineEdit *search;
+    Config::Global &global_conf;
   };
 }
 

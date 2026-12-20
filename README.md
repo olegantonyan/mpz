@@ -29,6 +29,7 @@ In version 2.0.0 an experimental [mpd](https://musicpd.org) client mode was adde
 - Internet radio in `m3u` and `pls` formats, as well as built-in radio library
 - CUE sheets, with gapless playback of single-file albums
 - Tag editor
+- Rename and delete files and folders in the library tree (moves them to trash by default)
 - Dynamic range meter: per-track and album DR log, in the foobar2000 Dynamic Range Meter format
 - Cover art and lyrics with opt-in online sources
 - Playback order per playlist and global: sequential, random, repeat one, or no-loop
@@ -85,6 +86,8 @@ AppImage builds (x86_64 and aarch64) are on the [releases page](https://github.c
 Available on Flathub: https://flathub.org/apps/org.mpz_player.mpz. Prefer the native repositories above if your distro is supported.
 
 **NOTE: limited filesystem access** - Flatpak apps are sandboxed. Paths within `$HOME`, `/mnt`, `/media`, `/run/media` have full unsandboxed access. Paths outside of them can still be added as library folders, but won't refresh automatically when files are added while mpz is running - a limitation of desktop portals.
+
+**NOTE: trash** - "Move to trash" in the library tree puts files from your home folder into the app's own trash, `~/.var/app/org.mpz_player.mpz/data/Trash`, which file managers don't show. To delete files instead, turn on "Delete files permanently instead of moving to trash" in Settings → Library.
 
 #### Windows
 

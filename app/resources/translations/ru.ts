@@ -202,37 +202,121 @@
 <context>
     <name>DirectoryUi::DirectoryContextMenu</name>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="27"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="84"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="59"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="119"/>
         <source>Clear filter</source>
         <translation>Сбросить фильтр</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="29"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="86"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="61"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="121"/>
         <source>Create new playlist</source>
         <translation>Создать новый плейлист</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="31"/>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="89"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="63"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="124"/>
         <source>Append to current playlist</source>
         <translation>Добавить в текущий плейлист</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="33"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="65"/>
         <source>Open station homepage</source>
         <translation>Открыть сайт станции</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="35"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="67"/>
         <source>Edit stations...</source>
         <translation>Редактировать станции…</translation>
     </message>
     <message>
-        <location filename="../../directory_ui/directorycontextmenu.cpp" line="91"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="126"/>
         <source>Open in file manager</source>
         <translation>Открыть в файловом менеджере</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="128"/>
+        <source>Rename…</source>
+        <translation>Переименовать…</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="130"/>
+        <source>Delete permanently…</source>
+        <translation>Удалить навсегда…</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="130"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="232"/>
+        <source>Move to trash</source>
+        <translation>Переместить в корзину</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="178"/>
+        <source>Delete “%1” permanently?</source>
+        <translation>Удалить «%1» навсегда?</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="179"/>
+        <source>Delete %n items permanently?</source>
+        <translation>
+            <numerusform>Удалить %n элемент навсегда?</numerusform>
+            <numerusform>Удалить %n элемента навсегда?</numerusform>
+            <numerusform>Удалить %n элементов навсегда?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="180"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="232"/>
+        <source>Delete permanently</source>
+        <translation>Удалить навсегда</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="181"/>
+        <source>This cannot be undone.</source>
+        <translation>Это действие нельзя отменить.</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="185"/>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="195"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="200"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="205"/>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="209"/>
+        <source>Rename</source>
+        <translation>Переименовать</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="195"/>
+        <source>New name:</source>
+        <translation>Новое имя:</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="200"/>
+        <source>A name cannot contain / or \.</source>
+        <translation>Имя не может содержать / или \.</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="205"/>
+        <source>“%1” already exists.</source>
+        <translation>«%1» уже существует.</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="209"/>
+        <source>Could not rename “%1”.</source>
+        <translation>Не удалось переименовать «%1».</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="233"/>
+        <source>Could not delete:</source>
+        <translation>Не удалось удалить:</translation>
+    </message>
+    <message>
+        <location filename="../../directory_ui/directorycontextmenu.cpp" line="233"/>
+        <source>Could not move to trash:</source>
+        <translation>Не удалось переместить в корзину:</translation>
     </message>
 </context>
 <context>
@@ -1784,62 +1868,62 @@
 <context>
     <name>SettingsDialog</name>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="68"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="69"/>
         <source>Settings</source>
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="74"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="75"/>
         <source>General</source>
         <translation>Основные</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="508"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="515"/>
         <source>Embedded tags and files next to the music are always used first. These are the online sources tried when nothing is found locally.</source>
         <translation>Встроенные тексты и изображения всегда в приоритете. Онлайн провайдеры используются только если встроенных нет локально.</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="514"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="521"/>
         <source>Lyrics</source>
         <translation>Текст песни</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="79"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="80"/>
         <source>Advanced</source>
         <translation>Дополнительно</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="77"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="78"/>
         <source>Online lyrics &amp;&amp; covers</source>
         <translation>Онлайн тексты песен и обложки альбомов</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="78"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="79"/>
         <source>Keyboard shortcuts</source>
         <translation>Клавиатурные сочетания</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="86"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="87"/>
         <source>Open config directory</source>
         <translation>Открыть папку с конфигами</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="92"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="93"/>
         <source>Open crash log directory</source>
         <translation>Открыть папку с журналом сбоев</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="75"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="76"/>
         <source>Playback</source>
         <translation>Воспроизведение</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="132"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="133"/>
         <source>Stop playback when current track or playlist is removed</source>
         <translation>Останавливать воспроизведение при удалении трека или плейлиста</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="136"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="137"/>
         <source>Prevent system sleep while playing</source>
         <translation>Не давать системе уснуть во время воспроизведения</translation>
     </message>
@@ -1848,102 +1932,102 @@
         <translation type="vanished">Плавный переход:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="154"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="155"/>
         <source>s</source>
         <translation>с</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="155"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="156"/>
         <source>Off</source>
         <translation>Выключено</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="161"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="162"/>
         <source>Skip crossfade within albums</source>
         <translation>Без плавного перехода внутри альбома</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="165"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="166"/>
         <source>MixRamp (overlap by loudness)</source>
         <translation>MixRamp (наложение по громкости)</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="170"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="171"/>
         <source>MixRamp level:</source>
         <translation>Уровень MixRamp:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="174"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="175"/>
         <source>dB</source>
         <translation>дБ</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="177"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="178"/>
         <source>Loudness where the two songs meet, relative to the ReplayGain reference. A higher level gives a longer overlap.</source>
         <translation>Громкость, на которой встречаются две песни, относительно опорного уровня ReplayGain. Чем выше уровень, тем длиннее наложение.</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="284"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="285"/>
         <source>(local files only)</source>
         <translation>(только локальные файлы)</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="587"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="594"/>
         <source>Grab global media keys</source>
         <translation>Перехватывать глобальные мультимедийные клавиши</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="598"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="605"/>
         <source>Wayland does not let applications grab global keys. Assign the media keys in your desktop environment&apos;s keyboard settings instead - they reach mpz over MPRIS.</source>
         <translation>Wayland не позволяет приложениям перехватывать глобальные клавиши. Назначьте мультимедийные клавиши в настройках клавиатуры вашей рабочей среды - они дойдут до mpz через MPRIS.</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="201"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="202"/>
         <source>KiB</source>
         <translation>КиБ</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="198"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="199"/>
         <source>Stream buffer size:</source>
         <translation>Размер буфера потока:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="242"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="243"/>
         <source>Interface</source>
         <translation>Интерфейс</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="246"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="247"/>
         <source>Show icon in the menu bar</source>
         <translation>Показывать значок в строке меню</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="248"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="249"/>
         <source>Show system tray icon</source>
         <translation>Показывать значок в трее</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="254"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="255"/>
         <source>Animate the dock icon while playing</source>
         <translation>Анимировать значок в Dock при воспроизведении</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="262"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="263"/>
         <source>No system tray detected. On GNOME, install the &quot;AppIndicator and KStatusNotifierItem Support&quot; extension for the tray icon to appear.</source>
         <translation>Системный трей не обнаружен. В GNOME установите расширение «AppIndicator and KStatusNotifierItem Support», чтобы значок в трее отображался.</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="270"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="271"/>
         <source>Close to tray instead of quitting</source>
         <translation>Скрывать в трей вместо выхода</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="276"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="277"/>
         <source>Check for updates on startup</source>
         <translation>Проверять обновления при запуске</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="282"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="283"/>
         <source>Show waveform in the seekbar</source>
         <translation>Показывать осциллограмму на полосе перемотки</translation>
     </message>
@@ -1952,195 +2036,200 @@
         <translation type="vanished">(воспроизведение без пауз, только локальные файлы)</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="293"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="294"/>
         <source>Override theme&apos;s playlist row height:</source>
         <translation>Переопределить высоту строки плейлиста из темы:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="296"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="297"/>
         <source>px</source>
         <translation>px</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="313"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="314"/>
         <source>Follow system</source>
         <translation>Как в системе</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="314"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="315"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="315"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="316"/>
         <source>Dark</source>
         <translation>Тёмная</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="318"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="319"/>
         <source>Theme:</source>
         <translation>Тема:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="325"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="326"/>
         <source>Language:</source>
         <translation>Язык:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="218"/>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="327"/>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="398"/>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="576"/>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="591"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="219"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="328"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="405"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="583"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="598"/>
         <source>(requires restart)</source>
         <translation>(требует перезапуск)</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="148"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="149"/>
         <source>Crossfade</source>
         <translation>Плавный переход</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="151"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="152"/>
         <source>Duration:</source>
         <translation>Длительность:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="336"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="337"/>
         <source>Library</source>
         <translation>Библиотека</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="340"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="341"/>
         <source>All levels (default)</source>
         <translation>Все уровни (по умолчанию)</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="341"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="342"/>
         <source>Top level only</source>
         <translation>Только верхний уровень</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="354"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="355"/>
         <source>Filter scope:</source>
         <translation>Область фильтра:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="362"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="361"/>
+        <source>Delete files permanently instead of moving to trash</source>
+        <translation>Удалять файлы навсегда, а не перемещать в корзину</translation>
+    </message>
+    <message>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="369"/>
         <source>Playlist columns</source>
         <translation>Столбцы плейлиста</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="365"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="372"/>
         <source>Show column headers</source>
         <translation>Показывать заголовки столбцов</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="372"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="379"/>
         <source>Field</source>
         <translation>Поле</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="372"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="379"/>
         <source>Width %</source>
         <translation>Ширина %</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="372"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="379"/>
         <source>Alignment</source>
         <translation>Выравнивание</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="372"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="379"/>
         <source>Stretch</source>
         <translation>Растягивать</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="386"/>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="627"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="393"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="634"/>
         <source>Add</source>
         <translation>Добавить</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="387"/>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="628"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="394"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="635"/>
         <source>Remove</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="388"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="395"/>
         <source>Move up</source>
         <translation>Вверх</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="389"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="396"/>
         <source>Move down</source>
         <translation>Вниз</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="390"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="397"/>
         <source>Restore defaults</source>
         <translation>Восстановить по умолчанию</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="423"/>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="706"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="430"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="713"/>
         <source>Left</source>
         <translation>По левому</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="424"/>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="707"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="431"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="714"/>
         <source>Right</source>
         <translation>По правому</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="516"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="523"/>
         <source>Drag to reorder, uncheck to disable:</source>
         <translation>Перетащите для приоритезации, снимите галку чтобы отключить:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="521"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="528"/>
         <source>Open lyrics folder</source>
         <translation>Открыть папку с текстами</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="521"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="528"/>
         <source>Clear downloaded lyrics</source>
         <translation>Очистить загруженные тексты</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="522"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="529"/>
         <source>Delete all lyrics downloaded from online providers?</source>
         <translation>Удалить все тексты загруженные из онлайн провайдеров?</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="527"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="534"/>
         <source>Album covers</source>
         <translation>Обложки альбомов</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="529"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="536"/>
         <source>Download missing covers from (drag to reorder, uncheck to disable):</source>
         <translation>Загружать недостающие обложки альбомов (для приоритезации перетащите, для отключения снимите галку):</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="534"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="541"/>
         <source>Open covers folder</source>
         <translation>Открыть папку с обложками</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="534"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="541"/>
         <source>Clear downloaded covers</source>
         <translation>Очистить загруженные обложки</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="535"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="542"/>
         <source>Delete all covers downloaded from online providers?</source>
         <translation>Удалить все загруженные из онлайн провайдеров обложки альбомов?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../../settings_ui/settingsdialog.cpp" line="562"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="569"/>
         <source>Removed %n file(s).</source>
         <translation>
             <numerusform>Удалено %n файл.</numerusform>
@@ -2149,7 +2238,7 @@
         </translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="573"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="580"/>
         <source>Single instance mode</source>
         <translation>Один экземпляр приложения</translation>
     </message>
@@ -2158,12 +2247,12 @@
         <translation type="vanished">IPC порт:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="609"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="616"/>
         <source>Playback log size:</source>
         <translation>Размер лога воспроизведения:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="612"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="619"/>
         <source>entries</source>
         <translation>записей</translation>
     </message>
@@ -2172,62 +2261,62 @@
         <translation type="vanished">Включить воспроизведение без пауз</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="211"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="212"/>
         <source>Gapless memory buffer:</source>
         <translation>Буфер памяти для воспроизведения без пауз:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="214"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="215"/>
         <source>MB</source>
         <translation>МБ</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="224"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="225"/>
         <source>Decoded audio kept in memory so track transitions are gapless and seeking within a track is instant. A larger buffer caches more (or longer) tracks; 100 MB suits most libraries.</source>
         <translation>Декодированный звук хранится в памяти, чтобы переходы между треками были без пауз, а перемотка внутри трека — мгновенной. Чем больше буфер, тем больше (и более длинных) треков помещается в кэш; 100 МБ достаточно для большинства библиотек.</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="620"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="627"/>
         <source>MPRIS blacklist</source>
         <translation>Чёрный список MPRIS</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="623"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="630"/>
         <source>Ignore MPRIS sender names (e.g. &quot;wireplumber&quot;):</source>
         <translation>Игнорировать имена отправителей MPRIS (например, «wireplumber»):</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="637"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="644"/>
         <source>Add MPRIS sender</source>
         <translation>Добавить отправителя MPRIS</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="638"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="645"/>
         <source>Sender name:</source>
         <translation>Имя отправителя:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="141"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="142"/>
         <source>Stop MPD playback when closing mpz</source>
         <translation>Останавливать воспроизведение MPD при закрытии mpz</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="650"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="657"/>
         <source>Crash reports:</source>
         <translation>Отчёты о сбоях:</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="652"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="659"/>
         <source>Send automatically</source>
         <translation>Отправлять автоматически</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="653"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="660"/>
         <source>Ask after next crash</source>
         <translation>Спрашивать после сбоя</translation>
     </message>
     <message>
-        <location filename="../../settings_ui/settingsdialog.cpp" line="654"/>
+        <location filename="../../settings_ui/settingsdialog.cpp" line="661"/>
         <source>Never send</source>
         <translation>Не отправлять</translation>
     </message>

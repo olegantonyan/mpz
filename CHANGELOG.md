@@ -2,6 +2,8 @@
 
 ### Added
 
+- Rename and delete files and folders from the library tree context menu. Delete moves them to trash; an option in Settings → Library deletes them permanently instead
+
 ### Fixed
 
 ### Misc

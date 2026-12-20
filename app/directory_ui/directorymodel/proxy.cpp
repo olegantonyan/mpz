@@ -198,6 +198,26 @@ namespace DirectoryUi {
       return radio->isStation(mapToSource(index));
     }
 
+    bool Proxy::fileOperationsAvailable() const {
+      return !radio_active && modus_operandi.get() == ModusOperandi::MODUS_LOCALFS;
+    }
+
+    bool Proxy::renameFile(const QString &path, const QString &name) {
+      if (!fileOperationsAvailable()) {
+        return false;
+      }
+      const auto index = localfs->index(path);
+      return index.isValid() && localfs->rename(index, name);
+    }
+
+    bool Proxy::removeFile(const QString &path) {
+      if (!fileOperationsAvailable()) {
+        return false;
+      }
+      const auto index = localfs->index(path);
+      return index.isValid() && localfs->remove(index);
+    }
+
     Qt::ItemFlags Proxy::flags(const QModelIndex &index) const {
       auto result = QSortFilterProxyModel::flags(index);
       if (radio_active && index.isValid()) {

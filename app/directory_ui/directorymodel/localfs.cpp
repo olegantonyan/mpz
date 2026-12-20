@@ -22,6 +22,13 @@ namespace DirectoryUi {
       return index(rootPath());
     }
 
+    bool Localfs::rename(const QModelIndex &index, const QString &name) {
+      setReadOnly(false);
+      const bool ok = setData(index, name, Qt::EditRole);
+      setReadOnly(true);
+      return ok;
+    }
+
     int Localfs::columnCount(const QModelIndex &parent) const {
       Q_UNUSED(parent);
       return 1;
